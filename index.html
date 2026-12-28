@@ -267,3 +267,19 @@ header figure .portrait{width:83px;left:-42px;bottom:12%}
 }
 </style>
 <style>.corner{width:166px}.leftLeaf,.rightLeaf{width:109px}.replyLeaf,.lastLeaf{transform:rotate(8deg)}.storyLeaf{bottom:4px;right:-54px}@media(max-width:760px){.corner{width:100px}.leftLeaf,.rightLeaf{width:58px}.storyLeaf{right:-40px}}</style>
+<style>
+@media(max-width:800px){
+#top{height:79px;padding:0 22px;background:#faf7f0}
+#top>strong{font-size:clamp(16px,5.65vw,23px)}
+#top>strong span{letter-spacing:-.32em;padding:7px 12px 7px 6px;min-width:36px}
+#top>strong small{font-size:9px;letter-spacing:.16em}
+#top>a,#top #links{display:none}
+#top button{display:grid;place-items:center;width:44px;height:44px;margin:0;padding:0;background:transparent;transform:none;color:#253d32;flex:none}
+#top.open #links{position:absolute;display:flex;flex-direction:column;inset:100% 0 auto;padding:18px 28px 28px;background:#faf7f0;box-shadow:0 12px 24px #41362312;border-bottom:1px solid #dfd7c8;max-height:calc(100dvh - 79px);overflow:auto}
+#top #links a{display:flex;align-items:center;text-align:left;color:#40382f;padding:0;min-height:53.25px;font:15px Inter,Arial;margin:0;transform:none;border-bottom:1px solid #eae3d6}
+#top #links a:hover{background:#f3eee2}
+#top #links .mobile{justify-content:center;border:1px solid #bf9d6d;margin-top:14px;min-height:49px;color:#253e32}
+}
+</style>
+
+<style>@media(max-width:800px){#top>strong span{letter-spacing:-.08em;padding:8px 4px;text-align:center;font-size:20px}}</style>

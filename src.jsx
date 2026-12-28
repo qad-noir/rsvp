@@ -131,10 +131,27 @@ function Wedding({first,second,date,story,photo,venue,reception,song,extra,editi
   reveal('#soundtrack article',80,2)
   return ()=>observer.disconnect()
  },[])
+ const [open,setOpen]=useState(false)
+ const menuButton=React.useRef(null)
+ React.useEffect(()=>{
+  if(!open)return
+  function dismiss(event){
+   if(event.key==='Escape'){
+    setOpen(false)
+    menuButton.current?.focus()
+   }
+  }
+  document.addEventListener('keydown',dismiss)
+  return ()=>document.removeEventListener('keydown',dismiss)
+ },[open])
  const names=first+' & '+second
  const day=new Date(date+'T12:00').toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'})
  const edition=brand||(first+second+date.slice(0,4)).toUpperCase()
  return <>
+ <nav id="top" className={open?'open':''} onClick={event=>{if(event.target.closest('a'))setOpen(false)}}><strong><span>{first[0]}<b>{second[0]}</b></span>{edition}<small>A celebration of love</small></strong>
+ <div id="links"><a href="#">Home</a>{story&&<a href="#story">Our Story</a>}<a href="#gallery">Gallery</a><a href="#day">Wedding Details</a><a href="#reply" className="mobile">RSVP</a></div>
+ <a href="#reply">RSVP</a>
+ <button ref={menuButton} aria-expanded={open} aria-controls="links" aria-label={open?'Close navigation':'Open navigation'} onClick={()=>setOpen(!open)}><svg width="24" height="24" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" fill="none"><path d={open?'M6 6L18 18M18 6L6 18':'M4 5H20M4 12H20M4 19H20'}/></svg></button></nav>
  <header><div><small>Together with our families</small>
  <small>{edition}　 /　 The wedding invitation</small>
  <h1>{first} <i>&amp;</i> {second}</h1>
