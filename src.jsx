@@ -6,17 +6,47 @@ const token=location.hash.slice(1)
 const api='/api/'+(id||'')
 
 function Form({children,button}){
- const [message,setMessage]=useState('')
- async function submit(e){
-  e.preventDefault()
-  const response=await fetch(api,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.fromEntries(new FormData(e.target)))})
-  if(!response.ok)return setMessage('Please check your details.')
-  const result=await response.json()
-  if(id)setMessage('Response saved.')
-  else location.assign('/w/'+result.key+'#'+result.token)
+ const [status,set]=useState('')
+ const [reply,choose]=useState('')
+ const [note,write]=useState('')
+ const confirmation=React.useRef(null)
+ React.useEffect(()=>{
+  if(status==='saved'){
+   confirmation.current.focus({preventScroll:true})
+   confirmation.current.scrollIntoView({block:'center',behavior:'instant'})
+  }
+ },[status])
+ async function submit(event){
+  event.preventDefault()
+  const data=Object.fromEntries(new FormData(event.target))
+  set('Saving…')
+  try{
+   const response=await fetch(api,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)})
+   if(!response.ok) throw Error()
+   const result=await response.json()
+   if(id)set('saved')
+   else location.assign('/w/'+result.key+'#'+result.token)
+  }catch{set('Could not save. Check your details and try again.')}
  }
- return <form onSubmit={submit}>{children}<button>{button}</button><p>{message}</p></form>
+ if(status==='saved')return <div className="thanks" role="status" tabIndex={-1} ref={confirmation}>
+  <svg aria-hidden="true" width="32" height="28" viewBox="0 0 32 28"><path d="M4 14l8 8L29 5" stroke="#89632d" strokeWidth="1.6" fill="none"/></svg>
+  <h3>Thank you, with love.</h3>
+  <p>Your RSVP has been saved. Thank you for letting us know.</p>
+  <span aria-hidden="true">♡</span>
+ </div>
+ return <form onSubmit={submit}>{id?<>  <div className="hint">Fields marked * are required.</div>
+  <label>Guest full name *<input autoComplete="name" name="name" required maxLength="120"/></label>
+  <fieldset><legend>Will you be attending? *</legend>
+   <div className="options">{['Yes','No'].map(value=><label key={value}>
+    <input type="radio" name="attending" value={value} required onChange={()=>choose(value)}/>
+    {value==='Yes'?'Joyfully Accepts':'Regretfully Declines'}
+   </label>)}</div>
+  </fieldset>
+  {reply==='Yes'?<label>Number attending *<input name="size" type="number" min="1" max="5" required defaultValue="1"/><span className="hint">From 1 to 5 guests, including yourself.</span></label>:<input type="hidden" name="size" value="1"/>}
+  <label>A note for the couple <span>(optional)</span><textarea name="note" value={note} maxLength={500} onChange={event=>write(event.target.value)}/><span className="hint">{note.length} / 500 characters</span></label>
+</>:children}<button disabled={status==='Saving…'}>{button}</button><div role="status">{status}</div></form>
 }
+
 function Create(){
  return <section><small>With love · Wedding invitations</small><h2>Create your invitation</h2>
  <Form button="Create wedding">
@@ -179,7 +209,7 @@ function Wedding({first,second,date,story,photo,venue,reception,song,extra,editi
  {reception&&<div><Sprig position="receptionLeaf"/><Location title="Reception" place={reception}/></div>}</div>
  {colours&&<><h3>Colours of the day</h3><div className="palette">{colours.map(colour=><span key={colour}>{colour}</span>)}</div></>}
  {toast&&<blockquote><small>Toast</small>{toast}<cite>{citation}</cite></blockquote>}</section>
- <section id="reply"><small>05 / RSVP</small><div className="split"><div><small>{names}</small><Sprig position="replyLeaf"/><h2>Will you<br/><i>join us?</i></h2><p>Please let us know whether you can join us so we can plan for the day.</p><p>Your reply goes directly to our private guest list.</p> {phones&&<div className="contacts"><small>RSVP by phone</small>{phones.map(phone=><a key={phone} href={'tel:'+phone}>{phone}</a>)}</div>}</div> <Form button="Send my RSVP"><label>Full name<input name="name" required/></label><label>Reply<select name="attending"><option>Yes</option><option>No</option></select></label><input type="hidden" name="size" value="1"/><label>Note<textarea name="note"/></label>
+ <section id="reply"><small>05 / RSVP</small><div className="split"><div><small>{names}</small><Sprig position="replyLeaf"/><h2>Will you<br/><i>join us?</i></h2><p>Please let us know whether you can join us so we can plan for the day.</p><p>Your reply goes directly to our private guest list.</p> {phones&&<div className="contacts"><small>RSVP by phone</small>{phones.map(phone=><a key={phone} href={'tel:'+phone}>{phone}</a>)}</div>}</div> <Form button="Send my RSVP">
  </Form></div></section>
  {/^https:\/\//i.test(song)&&<section id="soundtrack"><small>06 / Our soundtrack</small><h2>Our Wedding Soundtrack</h2><article><Sprig position="songLeaf"/>♫　{names}<br/><a href={song} target="_blank" rel="noreferrer">Listen ↗</a></article></section>}
  <section id="closing"><Sprig position="lastLeaf"/><small>With love</small><h2>See you on<br/><i>our wedding day</i></h2><p>{names} · {day}</p><div className="endline"><span>{edition}</span><a href="#">Back to top ↑</a></div></section></>
@@ -195,7 +225,6 @@ async function start(){
  root.render(token?wedding.guests?<GuestList {...wedding}/>:<p>Invalid private link</p>:<Wedding {...wedding}/>)
 }
 start().catch(()=>root.render(<p>Unable to load invitation. Please reload.</p>))
-
 
 
 

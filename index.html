@@ -283,3 +283,44 @@ header figure .portrait{width:83px;left:-42px;bottom:12%}
 </style>
 
 <style>@media(max-width:800px){#top>strong span{letter-spacing:-.08em;padding:8px 4px;text-align:center;font-size:20px}}</style>
+<style>
+#top strong{font:400 25px/1.1 'Cormorant Garamond',Georgia;color:#372e27}
+#top strong span{position:relative;width:41px;height:48px;display:grid;align-items:center;font-size:29px;padding:0 8px 0 0;text-align:center}
+#top strong span b{position:absolute;top:10px;left:43%;font:400 23px/25px 'Cormorant Garamond',Georgia;color:#795b31}
+#top strong small{font:400 10px/11px Inter,Arial;letter-spacing:2.1px;color:#71665a}
+#reply form,#reply .thanks{background:#fffcf7;border:1px solid #e2d8ca;padding:36px;box-shadow:0 14px 36px #493d2510;text-align:left;color:#243c32}
+#reply label,#reply legend{display:block;margin:0;padding:0;font:500 13px/1.6 Inter,Arial;color:#243c32}
+#reply .hint{display:block;font:400 11px/1.65 Inter,Arial;color:#70655a}
+#reply label span{color:#70655a;font-weight:400}
+#reply form>*+*{margin-top:26px}
+#reply fieldset{min-width:0;border:0;margin:26px 0 0;padding:0}
+#reply input:not([type=radio]),#reply textarea{margin:10px 0 0;border:1px solid #ae9f89;background:#faf7f0;padding:13px 14px;font:16px/1.5 Inter,Arial;height:52px;border-radius:0}
+#reply textarea{height:124px;resize:vertical}
+#reply input[type=number]{max-width:130px}
+#reply label .hint{margin-top:10px}
+#reply .options{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+#reply .options label{display:flex;align-items:center;gap:12px;padding:14px 11px;border:1px solid #bfaf99;cursor:pointer;font:400 12px/1.6 Inter,Arial}
+#reply .options input{width:17px;height:17px;accent-color:#243a30;margin:0;flex:none}
+#reply .options label:has(:checked){border-color:#253d32;background:#f6f6ef}
+#reply form button{background:#24392f;text-transform:none;letter-spacing:.5px;text-align:left;font:13px Inter,Arial;min-height:56px;margin-top:26px}
+#reply form button:after{content:'↗';float:right}
+#reply .thanks{text-align:center;padding:54px 22px;align-self:start;outline:none}
+#reply .thanks h3{font:400 clamp(36px,4vw,62px)/1.25 'Cormorant Garamond',Georgia;margin:22px auto}
+#reply .thanks p{font:14px/1.7 Inter,Arial;color:#24392f;margin:0 auto 20px}
+.thanks span{font:24px Georgia;color:#916326}
+@media(max-width:800px){
+#top strong{font-size:clamp(19px,6.16vw,24px)}
+#top strong span{width:36px;height:43px;font-size:29px;letter-spacing:0;padding:0 8px 0 0}
+#top strong span b{top:9px;left:41%}
+#top strong small{font-size:9px;letter-spacing:1.5px;line-height:10px}
+#root #reply{padding-inline:5.38%}
+#reply .split{grid-template-columns:1fr}
+#reply form{padding:24px 18px}
+#reply .options{grid-template-columns:1fr}
+#reply label,#reply legend{font-size:14px}
+#reply .options label{font-size:13px;min-height:52px}
+#reply form button{min-height:54px}
+#reply .thanks{padding-block:48px}
+}
+</style>
+<style>#top strong span b{left:39%}#reply .thanks{height:fit-content;min-height:356px;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:42px 22px}#reply .thanks h3{max-width:430px;font-size:53px}#reply .thanks p{max-width:390px}#reply .thanks span{line-height:1.2}#reply form [role=status]:empty{display:none}@media(max-width:800px){#reply .thanks h3{font-size:36px;max-width:265px}#reply .thanks{padding:42px 20px}#top strong span{position:relative}#top strong span b{left:38%;top:10px}#top strong small{margin-top:6px}}</style>
