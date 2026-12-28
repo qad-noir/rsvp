@@ -7,7 +7,8 @@
   "scripts": {
     "build": "esbuild src.jsx --bundle --outfile=app.js",
     "start": "npm run build && node server.mjs",
-    "dev": "npm run build && node -e \"process.env.PORT ||= '5173'; import('./server.mjs')\""
+    "dev": "npm run build && node -e \"process.env.PORT ||= '5173'; import('./server.mjs')\"",
+    "build:pages": "esbuild src.jsx --bundle --minify --outfile=dist/app.js && node -e \"require('node:fs').copyFileSync('index.html','dist/index.html')\""
   },
   "devDependencies": {
     "playwright": "^1.66.1"

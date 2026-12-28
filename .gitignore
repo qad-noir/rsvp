@@ -9,3 +9,4 @@ app.js
 *.db-wal
 *.db-shm
 .env
+/dist/
