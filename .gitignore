@@ -1,0 +1,11 @@
+node_modules/
+app.js
+*.db*
+
+# Local wedding assets and browser comparisons
+/sample-wedding/
+/comparison/
+/*.png
+*.db-wal
+*.db-shm
+.env
