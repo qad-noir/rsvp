@@ -10,3 +10,5 @@ app.js
 *.db-shm
 .env
 /dist/
+.wrangler/
+.dev.vars*

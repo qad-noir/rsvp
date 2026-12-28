@@ -1,0 +1,15 @@
+{
+  "name": "sample-wedding-rsvp",
+  "pages_build_output_dir": "./dist",
+  "compatibility_date": "2026-06-01",
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "rsvp-weddings",
+      "database_id": "57db812e-71b4-498c-bec1-dbfce89d32bf"
+    }
+  ],
+  "r2_buckets": [
+    { "binding": "MEDIA", "bucket_name": "rsvp-photos" }
+  ]
+}

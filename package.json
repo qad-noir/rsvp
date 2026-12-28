@@ -8,9 +8,15 @@
     "build": "esbuild src.jsx --bundle --outfile=app.js",
     "start": "npm run build && node server.mjs",
     "dev": "npm run build && node -e \"process.env.PORT ||= '5173'; import('./server.mjs')\"",
-    "build:pages": "esbuild src.jsx --bundle --minify --outfile=dist/app.js && node -e \"require('node:fs').copyFileSync('index.html','dist/index.html')\""
+    "build:pages": "esbuild src.jsx --bundle --minify --outfile=dist/app.js && node -e \"require('node:fs').copyFileSync('index.html','dist/index.html');require('node:fs').copyFileSync('_routes.json','dist/_routes.json')\"",
+    "dev:pages": "npm run build:pages && wrangler pages dev --port 3061",
+    "db:pages": "wrangler d1 execute rsvp-weddings --file migrations/0001_weddings.sql --yes",
+    "import:sample": "node scripts/import-sample.mjs",
+    "deploy:pages": "npm run build:pages && wrangler pages deploy dist --project-name sample-wedding-rsvp --branch master"
   },
   "devDependencies": {
-    "playwright": "^1.66.1"
+    "node": "^22.22.0",
+    "playwright": "^1.66.1",
+    "wrangler": "^4.177.0"
   }
 }
