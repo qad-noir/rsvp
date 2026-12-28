@@ -18,7 +18,7 @@ function Form({children,button}){
  },[status])
  async function submit(event){
   event.preventDefault()
-  const data=Object.fromEntries(new FormData(event.target))
+  const data=id?Object.fromEntries(new FormData(event.target)):invitationData(event.target)
   set('Saving…')
   try{
    const response=await fetch(api,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)})
@@ -47,16 +47,68 @@ function Form({children,button}){
 </>:children}<button disabled={status==='Saving…'}>{button}</button><div role="status">{status}</div></form>
 }
 
+function invitationData(form){
+ const data=Object.fromEntries(new FormData(form))
+ for(const key of ['fullNames','families']){
+  const pair=[data[key+'0'].trim(),data[key+'1'].trim()]
+  if(pair.some(Boolean))data[key]=pair
+  delete data[key+'0']
+  delete data[key+'1']
+ }
+ for(const key of ['phones','colours']){
+  const values=[...new Set(data[key].split(/[,\n]/).map(v=>v.trim()).filter(Boolean))]
+  if(values.length)data[key]=values
+  else delete data[key]
+ }
+ return data
+}
+
 function Create(){
- return <section><small>With love · Wedding invitations</small><h2>Create your invitation</h2>
- <Form button="Create wedding">
- <label>First partner<input name="first" required maxLength="60"/></label>
- <label>Second partner<input name="second" required maxLength="60"/></label>
- <label>Wedding date<input type="date" name="date" required/></label>
- <label>Ceremony time and venue<input name="venue" required/></label>
- <label>Reception time and venue (optional)<input name="reception"/></label>
- <label>Additional photo URLs, one per line (optional)<textarea name="extra"/></label><label>Wedding song link (optional)<input name="song" type="url" pattern="https://.*"/></label><label>Our story (optional)<textarea name="story"/></label>
- <label>Portrait URL (optional)<input type="url" name="photo" pattern="https://.*"/></label>
+ const [sample,setSample]=useState(null)
+ function reset(data){setSample(data)}
+ const [error,setError]=useState('')
+ async function loadSample(){
+  try{
+   const response=await fetch('/api/c7b37228-799d-4b6c-8890-a8810ec512e8')
+   if(!response.ok)throw Error()
+   const data=await response.json()
+   reset({...data,time:'10:00',venue:data.venue.replace(/^10:00 AM, /,'')})
+  }catch{setError('The sample is unavailable. You can still create your own invitation.')}
+ }
+ const values=sample||{}
+ function field(label,name,options={}){
+  const {lines,initial=values[name]||'',...props}=options
+  return <label>{label}{lines?<textarea name={name} rows={lines} defaultValue={initial} {...props}/>:<input name={name} defaultValue={initial} {...props}/>}</label>
+ }
+ const url={type:'url',pattern:'https://.*',placeholder:'https://'}
+ return <section className="creator">
+ <small>With love · Wedding invitations</small><h1>Create your <i>invitation</i></h1>
+ {!sample&&<button type="button" onClick={loadSample}>Use SAMPLE sample</button>}
+ {sample&&<button type="button" onClick={()=>reset(null)}>Start with a blank invitation</button>}
+ {error&&<p role="alert">{error}</p>}
+ <Form key={sample?'sample':'blank'} button="Create wedding">
+ <p>Fields marked * are required. Use the short names on the cover and full names on the formal invitation.</p>
+ <fieldset><legend>The couple</legend>
+ {field('Wedding title','edition',{placeholder:'SAMPLE 2027'})}
+ <div className="partners">{['first','second'].map((key,i)=><div key={key}>
+ {field('Partner '+(i+1)+' · short name *',key,{required:true,maxLength:60})}
+ {field('Full name','fullNames'+i,{initial:values.fullNames?.[i]})}
+ {field('Family names and address','families'+i,{lines:4,initial:values.families?.[i]})}
+ </div>)}</div></fieldset>
+ <fieldset><legend>The wedding day</legend>
+ {field('Ceremony title','ceremony',{placeholder:'Holy Matrimony & Traditional Marriage'})}
+ <div className="partners">{field('Wedding date *','date',{type:'date',required:true})}{field('Ceremony time (West Africa Time) *','time',{type:'time',required:true})}</div>
+ {field('Ceremony venue and address *','venue',{required:true})}
+ {field('Reception venue and time','reception')}
+ {field('Colours of the day, separated by commas','colours',{initial:values.colours?.join(', ')})}
+ {field('Wedding toast','toast',{lines:3})}
+ {field('Toast source or verse','citation')}
+ {field('RSVP phone numbers, separated by commas','phones',{initial:values.phones?.join(', ')})}
+ </fieldset>
+ <fieldset><legend>Story and photographs</legend>
+ {field('Our story · separate chapters with a blank line','story',{lines:8})}
+ {field('Wedding song link','song',url)}
+ </fieldset>
  </Form></section>
 }
 
@@ -72,10 +124,12 @@ function GuestList({first,second,guests}){
 }
 
 function Location({title,place}){
- return <><small>{title}</small><h2>{place.split(', ')[0].includes('AM')?place.split(', ').slice(1).join(', '):place}</h2>{place.includes('AM, ')&&<p>{place.split(', ')[0]}</p>}<a target="_blank" rel="noreferrer" href={'https://maps.google.com/?q='+encodeURIComponent(place.replace(/^.*?AM, /,''))}>Get directions ↗</a></>
+ const match=place.match(/^(\d{1,2}:\d{2} (?:AM|PM)), (.+)$/i)
+ const address=match?match[2]:place
+ return <><small>{title}</small><h2>{address}</h2>{match&&<p>{match[1]}</p>}<a target="_blank" rel="noreferrer" href={'https://maps.google.com/?q='+encodeURIComponent(address)}>Get directions ↗</a></>
 }
 
-function Countdown({date,names,start}){
+function Countdown({date,names,start,timeLabel}){
  const [now,tick]=useState(Date.now)
  React.useEffect(()=>{
   const timer=setInterval(()=>tick(Date.now()),1000)
@@ -87,7 +141,7 @@ function Countdown({date,names,start}){
  <h2>{seconds?<>Counting down<br/><i>to our wedding</i></>:'Our wedding day has arrived'}</h2>
  <div>{names} · {new Date(date+'T12:00').toLocaleDateString('en-GB',{dateStyle:'long'})}</div>
  {seconds>0&&<div className="clock">{['Days','Hours','Minutes','Seconds'].map((unit,index)=><div key={unit}>{String(values[index]).padStart(2,'0')}<small>{unit}</small></div>)}</div>}
- {start&&<p>10:00 AM · West Africa Time (UTC+1)</p>}<a href="#day">Wedding details ↓</a></section>
+ {start&&<p>{timeLabel}</p>}<a href="#day">Wedding details ↓</a></section>
 }
 
 const portraitTitles={
@@ -135,7 +189,7 @@ function Sprig({position}){
   </g>}
  </svg>
 }
-function Wedding({first,second,date,story,photo,venue,reception,song,extra,edition:brand,fullNames,families,ceremony,colours,toast,citation,phones,card}){
+function Wedding({first,second,date,time,story,photo,venue,reception,song,extra,edition:brand,fullNames,families,ceremony,colours,toast,citation,phones,card}){
  React.useEffect(()=>{
   if(matchMedia('(prefers-reduced-motion: reduce)').matches)return
   const observer=new IntersectionObserver(entries=>{
@@ -176,6 +230,8 @@ function Wedding({first,second,date,story,photo,venue,reception,song,extra,editi
  },[open])
  const names=first+' & '+second
  const day=new Date(date+'T12:00').toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'})
+ const ceremonyTime=time||(brand==='SAMPLE 2027'?'10:00':'')
+ const timeLabel=ceremonyTime?new Date(date+'T'+ceremonyTime).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})+' · West Africa Time (UTC+1)':venue.split(',')[0]
  const edition=brand||(first+second+date.slice(0,4)).toUpperCase()
  return <>
  <nav id="top" className={open?'open':''} onClick={event=>{if(event.target.closest('a'))setOpen(false)}}><strong><span>{first[0]}<b>{second[0]}</b></span>{edition}<small>A celebration of love</small></strong>
@@ -188,7 +244,7 @@ function Wedding({first,second,date,story,photo,venue,reception,song,extra,editi
  <div className="names">{fullNames?.[0]||first}<br/>&amp; {fullNames?.[1]||second}</div>
  <p>{ceremony||'We invite you to celebrate our wedding.'}</p>
  <div className="date">▦　{new Date(date+'T12:00').toLocaleDateString('en-GB',{weekday:'long'})}, {day}</div>
- <div className="time">{venue.split(',')[0]}{card&&' · West Africa Time (UTC+1)'}</div>
+ <div className="time">{timeLabel}</div>
  <div className="actions"><a href={story?'#story':'#invite'}>♡　{story?'Enter Our Love Story':'Open Invitation'}</a><a href="#reply">Celebrate with us　↗</a></div>
  <div className="fine">Your presence would mean the world to us.</div></div>
  <aside><small>The beginning of our forever</small>
@@ -197,15 +253,15 @@ function Wedding({first,second,date,story,photo,venue,reception,song,extra,editi
  <em>{first} &amp; {second} · Our beautiful forever</em></aside></header> <section id="invite"><Sprig position="leftLeaf"/><Sprig position="rightLeaf"/><small>01 / The invitation</small><small>You are warmly invited</small>
  <h2>Together with love<br/><i>and our families</i></h2><i>✧</i>
  <div className="pair"><div><small>The family of</small>{families?.[0]||first}</div><div><small>The family of</small>{families?.[1]||second}</div></div>
- <p>We cordially invite you to the {ceremony||'wedding'} of our beloved children on {day}.</p><h3>{fullNames?.[0]||first}<br/><i>&amp;</i><br/>{fullNames?.[1]||second}</h3>{card&&<details><summary>View the original invitation</summary><img src={card} alt="SAMPLE 2027 invitation"/></details>}<a href="#reply">RSVP</a></section>
+ <p>We cordially invite you to the {ceremony||'wedding'} of our beloved children on {day}.</p><h3>{fullNames?.[0]||first}<br/><i>&amp;</i><br/>{fullNames?.[1]||second}</h3>{card&&<details><summary>View the original invitation</summary><img src={card} alt={edition+' invitation'}/></details>}<a href="#reply">RSVP</a></section>
  {story&&<section id="story"><small>02 / Our love story</small><div className="split"><div><small>{names}</small><h2>Our Love Story</h2><p>{story.split(/\n\s*\n/)[0]}</p>{photo&&<div className="storyPortrait"><img src={photo} alt={names}/><Sprig position="storyLeaf"/></div> }</div>
  <div className="timeline">{story.split(/\n\s*\n/).slice(1).filter(Boolean).map((chapter,index)=><div key={index}><small>Chapter {index+1}</small><h3>{chapter.split(/[.!?]/)[0]}</h3><p>{chapter.slice(chapter.split(/[.!?]/)[0].length+1).trim()}</p></div>)}<div><small>{day}</small><h3>Our wedding</h3></div></div></div></section>}
- <Countdown start={brand==='SAMPLE 2027'?date+'T10:00:00+01:00':undefined} date={date} names={names}/>
+ <Countdown timeLabel={timeLabel} start={ceremonyTime?date+'T'+ceremonyTime+':00+01:00':undefined} date={date} names={names}/>
  <section id="gallery"><small>03 / Our memories</small><div className="split"><div><small>Moments from our journey</small><h2>Our love,<br/><i>in photographs</i></h2></div><p>{names} · Select a photograph to see it in full.</p></div>
- <div className="photos">{[photo,...(extra||'').split(/\s+/)].filter(url=>url.startsWith('/sample-wedding/')||/^https:\/\//i.test(url)).map((url,index)=><Portrait key={index} url={url} names={names} index={index}/>)}
+ <div className="photos">{[photo,...(extra||'').split(/\s+/)].filter(url=>url.startsWith('/media/')||url.startsWith('/sample-wedding/')||/^https:\/\//i.test(url)).map((url,index)=><Portrait key={index} url={url} names={names} index={index}/>)}
  {!photo&&!extra?.trim()&&<div>{names}<br/><small>Photographs coming soon</small></div>}</div></section>
  <section id="day"><small>04 / The wedding day</small><h2>The day we say <i>“I do.”</i></h2><p>▦　{day}</p>
- <h3>Wedding locations</h3><p>Find your way to the church and reception.</p><div className="pair"><div><Location title="Wedding ceremony" place={venue}/></div>
+ <h3>Wedding locations</h3><p>Find your way to the church and reception.</p><div className="pair"><div><Location title="Wedding ceremony" place={time?timeLabel.split(' · ')[0]+', '+venue:venue}/></div>
  {reception&&<div><Sprig position="receptionLeaf"/><Location title="Reception" place={reception}/></div>}</div>
  {colours&&<><h3>Colours of the day</h3><div className="palette">{colours.map(colour=><span key={colour}>{colour}</span>)}</div></>}
  {toast&&<blockquote><small>Toast</small>{toast}<cite>{citation}</cite></blockquote>}</section>
@@ -225,6 +281,7 @@ async function start(){
  root.render(token?wedding.guests?<GuestList {...wedding}/>:<p>Invalid private link</p>:<Wedding {...wedding}/>)
 }
 start().catch(()=>root.render(<p>Unable to load invitation. Please reload.</p>))
+
 
 
 
