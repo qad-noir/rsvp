@@ -103,7 +103,7 @@ function Wedding({first,second,date,story,photo,venue,reception,song,extra,editi
  <em>{first} &amp; {second} · Our beautiful forever</em></aside></header> <section id="invite"><small>01 / The invitation</small><small>You are warmly invited</small>
  <h2>Together with love<br/><i>and our families</i></h2><i>✧</i>
  <div className="pair"><div><small>The family of</small>{families?.[0]||first}</div><div><small>The family of</small>{families?.[1]||second}</div></div>
- <p>We cordially invite you to the {ceremony||'wedding'} of our beloved children on {day}.</p><h3>{fullNames?.[0]||first}<br/><i>&amp;</i><br/>{fullNames?.[1]||second}</h3><a href="#reply">RSVP</a></section>
+ <p>We cordially invite you to the {ceremony||'wedding'} of our beloved children on {day}.</p><h3>{fullNames?.[0]||first}<br/><i>&amp;</i><br/>{fullNames?.[1]||second}</h3>{card&&<details><summary>View the original invitation</summary><img src={card} alt="SAMPLE 2027 invitation"/></details>}<a href="#reply">RSVP</a></section>
  <Countdown start={brand==='SAMPLE 2027'?date+'T10:00:00+01:00':undefined} date={date} names={names}/>
  <section id="gallery"><small>03 / Our memories</small><div className="split"><div><small>Moments from our journey</small><h2>Our love,<br/><i>in photographs</i></h2></div><p>{names} · Select a photograph to see it in full.</p></div>
  <div className="photos">{[photo,...(extra||'').split(/\s+/)].filter(url=>url.startsWith('/sample-wedding/')||/^https:\/\//i.test(url)).map((url,index)=><Portrait key={index} url={url} names={names} index={index}/>)}
@@ -111,6 +111,7 @@ function Wedding({first,second,date,story,photo,venue,reception,song,extra,editi
  <section id="day"><small>04 / The wedding day</small><h2>The day we say <i>“I do.”</i></h2><p>▦　{day}</p>
  <h3>Wedding locations</h3><p>Find your way to the church and reception.</p><div className="pair"><div><Location title="Wedding ceremony" place={venue}/></div>
  {reception&&<div><Location title="Reception" place={reception}/></div>}</div>
+ {colours&&<><h3>Colours of the day</h3><div className="palette">{colours.map(colour=><span key={colour}>{colour}</span>)}</div></>}
  {toast&&<blockquote><small>Toast</small>{toast}<cite>{citation}</cite></blockquote>}</section>
  <section id="reply"><small>05 / RSVP</small><div className="split"><div><small>{names}</small><h2>Will you<br/><i>join us?</i></h2><p>Please let us know whether you can join us so we can plan for the day.</p><p>Your reply goes directly to our private guest list.</p> {phones&&<div className="contacts"><small>RSVP by phone</small>{phones.map(phone=><a key={phone} href={'tel:'+phone}>{phone}</a>)}</div>}</div> <Form button="Send my RSVP"><label>Full name<input name="name" required/></label><label>Reply<select name="attending"><option>Yes</option><option>No</option></select></label><input type="hidden" name="size" value="1"/><label>Note<textarea name="note"/></label>
  </Form></div></section>
