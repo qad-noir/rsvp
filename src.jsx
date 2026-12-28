@@ -1,3 +1,11 @@
+import Lightbox from 'yet-another-react-lightbox'
+import Zoom from 'yet-another-react-lightbox/plugins/zoom'
+import Counter from 'yet-another-react-lightbox/plugins/counter'
+import Captions from 'yet-another-react-lightbox/plugins/captions'
+import Fullscreen from 'yet-another-react-lightbox/plugins/fullscreen'
+import 'yet-another-react-lightbox/styles.css'
+import 'yet-another-react-lightbox/plugins/counter.css'
+import 'yet-another-react-lightbox/plugins/captions.css'
 import React,{useState} from 'react'
 import {createRoot} from 'react-dom/client'
 
@@ -265,19 +273,29 @@ const portraitTitles={
  '51-44':'Hand in hand in traditional dress'
 }
 
-function Portrait({url,index,names}){
- const dialog=React.useRef(null)
- const caption=url.startsWith('/sample-wedding/')&&portraitTitles[url.slice(-9,-4)]||names
- const number=String(index+1).padStart(2,'0')
- return <article>
-  <button type="button" aria-label={'Enlarge '+caption} onClick={()=>dialog.current.showModal()}>
-   <img src={url} alt={names+' · '+caption}/><span>↗</span>
-  </button>
-  <div className="caption"><span>{caption}</span><small>{number}</small></div>
-  <dialog ref={dialog} aria-label={caption} onClick={()=>dialog.current.close()}>
-   <img src={url} alt={caption}/><button type="button" aria-label="Close photograph">×</button>
-  </dialog>
- </article>
+const viewerPlugins=[Zoom,Counter,Captions,Fullscreen]
+
+function Gallery({photo,extra,names}){
+ const [index,setIndex]=useState(-1)
+ const slides=React.useMemo(()=>[photo,...(extra||'').split(/\s+/)]
+  .filter(url=>(previewing&&url.startsWith('blob:'))||url.startsWith('/media/')||url.startsWith('/sample-wedding/')||/^https:\/\//i.test(url))
+  .map(src=>{
+   const description=src.startsWith('/sample-wedding/')&&portraitTitles[src.slice(-9,-4)]||names
+   return {src,description,alt:description===names?names:names+' · '+description}
+  }),[photo,extra,names])
+ if(!slides.length)return <div className="photos"><div>{names}<br/><small>Photographs coming soon</small></div></div>
+ return <>
+  <div className="photos">{slides.map((slide,i)=><article key={i}>
+   <button type="button" aria-label={'Enlarge '+slide.description} onClick={()=>setIndex(i)}>
+    <img src={slide.src} alt={slide.alt}/><span>↗</span>
+   </button>
+   <div className="caption"><span>{slide.description}</span><small>{String(i+1).padStart(2,'0')}</small></div>
+  </article>)}</div>
+  <Lightbox open={index>=0} close={()=>setIndex(-1)} index={Math.max(0,index)}
+   slides={slides} plugins={viewerPlugins} controller={{closeOnBackdropClick:true,aria:true}}
+   styles={{container:{backgroundColor:'rgba(15,32,25,.97)'}}}
+   zoom={{maxZoomPixelRatio:3}}/>
+ </>
 }
 
 function Sprig({position}){
@@ -371,8 +389,7 @@ function Wedding({undated,first,second,date,time,story,photo,venue,reception,son
  <div className="timeline">{story.split(/\n\s*\n/).slice(1).filter(Boolean).map((chapter,index)=><div key={index}><small>Chapter {index+1}</small><h3>{chapter.split(/[.!?]/)[0]}</h3><p>{chapter.slice(chapter.split(/[.!?]/)[0].length+1).trim()}</p></div>)}<div><small>{day}</small><h3>Our wedding</h3></div></div></div></section>}
  {!undated&&<Countdown timeLabel={timeLabel} start={ceremonyTime?date+'T'+ceremonyTime+':00+01:00':undefined} date={date} names={names}/>}
  <section id="gallery"><small>03 / Our memories</small><div className="split"><div><small>Moments from our journey</small><h2>Our love,<br/><i>in photographs</i></h2></div><p>{names} · Select a photograph to see it in full.</p></div>
- <div className="photos">{[photo,...(extra||'').split(/\s+/)].filter(url=>(previewing&&url.startsWith('blob:'))||url.startsWith('/media/')||url.startsWith('/sample-wedding/')||/^https:\/\//i.test(url)).map((url,index)=><Portrait key={index} url={url} names={names} index={index}/>)}
- {!photo&&!extra?.trim()&&<div>{names}<br/><small>Photographs coming soon</small></div>}</div></section>
+ <Gallery photo={photo} extra={extra} names={names}/></section>
  <section id="day"><small>04 / The wedding day</small><h2>The day we say <i>“I do.”</i></h2><p>▦　{day}</p>
  <h3>Wedding locations</h3><p>Find your way to the church and reception.</p><div className="pair"><div><Location title="Wedding ceremony" place={time?timeLabel.split(' · ')[0]+', '+venue:venue}/></div>
  {reception&&<div><Sprig position="receptionLeaf"/><Location title="Reception" place={reception}/></div>}</div>

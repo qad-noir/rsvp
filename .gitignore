@@ -12,3 +12,4 @@ app.js
 /dist/
 .wrangler/
 .dev.vars*
+/app.css

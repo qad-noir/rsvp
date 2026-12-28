@@ -57,6 +57,10 @@ createServer(async(req,res)=>{
     res.setHeader('Content-Type','image/jpeg')
     return res.end(readFileSync('.'+url.pathname))
    }
+   if(url.pathname==='/app.css'){
+    res.setHeader('Content-Type','text/css')
+    return res.end(readFileSync('app.css'))
+   }
    const js=url.pathname==='/app.js'
    res.setHeader('Content-Type',js?'text/javascript':'text/html; charset=utf-8')
    return res.end(readFileSync(js?'app.js':'index.html'))
@@ -108,5 +112,3 @@ createServer(async(req,res)=>{
   send({saved:true})
  }catch{send('Unable to process request',400)}
 }).listen(Number(process.env.PORT||3000))
-
-
