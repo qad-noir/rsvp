@@ -6,7 +6,8 @@
   },
   "scripts": {
     "build": "esbuild src.jsx --bundle --outfile=app.js",
-    "start": "npm run build && node server.mjs"
+    "start": "npm run build && node server.mjs",
+    "dev": "npm run build && node -e \"process.env.PORT ||= '5173'; import('./server.mjs')\""
   },
   "devDependencies": {
     "playwright": "^1.66.1"
