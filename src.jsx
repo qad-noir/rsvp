@@ -45,6 +45,29 @@ function Location({title,place}){
  return <><small>{title}</small><h2>{place.split(', ')[0].includes('AM')?place.split(', ').slice(1).join(', '):place}</h2>{place.includes('AM, ')&&<p>{place.split(', ')[0]}</p>}<a target="_blank" rel="noreferrer" href={'https://maps.google.com/?q='+encodeURIComponent(place.replace(/^.*?AM, /,''))}>Get directions ↗</a></>
 }
 
+function Countdown({date,names,start}){
+ const [now,tick]=useState(Date.now)
+ React.useEffect(()=>{
+  const timer=setInterval(()=>tick(Date.now()),1000)
+  return ()=>clearInterval(timer)
+ },[])
+ const seconds=Math.max(0,Math.floor((new Date(start||date+'T00:00')-now)/1000))
+ const values=[Math.floor(seconds/86400),Math.floor(seconds/3600)%24,Math.floor(seconds/60)%60,seconds%60]
+ return <section id="countdown"><small>Every day brings us closer</small>
+ <h2>{seconds?<>Counting down<br/><i>to our wedding</i></>:'Our wedding day has arrived'}</h2>
+ <div>{names} · {new Date(date+'T12:00').toLocaleDateString('en-GB',{dateStyle:'long'})}</div>
+ {seconds>0&&<div className="clock">{['Days','Hours','Minutes','Seconds'].map((unit,index)=><div key={unit}>{String(values[index]).padStart(2,'0')}<small>{unit}</small></div>)}</div>}
+ {start&&<p>10:00 AM · West Africa Time (UTC+1)</p>}<a href="#day">Wedding details ↓</a></section>
+}
+
+const portraitTitles={
+ '51-46':'A quiet moment in white',
+ '52-33':'Side by side in red and gold',
+ '52-27':'A portrait in white',
+ '52-23':'A kiss in the mirror',
+ '51-44':'Hand in hand in traditional dress'
+}
+
 function Wedding({first,second,date,story,photo,venue,reception,song,extra,edition:brand,fullNames,families,ceremony,colours,toast,citation,phones,card}){
  const names=first+' & '+second
  const day=new Date(date+'T12:00').toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'})
@@ -66,6 +89,7 @@ function Wedding({first,second,date,story,photo,venue,reception,song,extra,editi
  <h2>Together with love<br/><i>and our families</i></h2><i>✧</i>
  <div className="pair"><div><small>The family of</small>{families?.[0]||first}</div><div><small>The family of</small>{families?.[1]||second}</div></div>
  <p>We cordially invite you to the {ceremony||'wedding'} of our beloved children on {day}.</p><h3>{fullNames?.[0]||first}<br/><i>&amp;</i><br/>{fullNames?.[1]||second}</h3><a href="#reply">RSVP</a></section>
+ <Countdown start={brand==='SAMPLE 2027'?date+'T10:00:00+01:00':undefined} date={date} names={names}/>
  <section id="day"><small>04 / The wedding day</small><h2>The day we say <i>“I do.”</i></h2><p>▦　{day}</p>
  <h3>Wedding locations</h3><p>Find your way to the church and reception.</p><div className="pair"><div><Location title="Wedding ceremony" place={venue}/></div>
  {reception&&<div><Location title="Reception" place={reception}/></div>}</div>
