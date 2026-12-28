@@ -339,3 +339,12 @@ header figure .portrait{width:83px;left:-42px;bottom:12%}
 #invite .pair>div{white-space:pre-line}
 @media(max-width:680px){.creator .partners{grid-template-columns:1fr;gap:0}.creator legend{font-size:27px}}
 </style>
+<style>
+.creator .picker{border-top:1px solid #ded5c5;padding:12px 0}
+.creator .picker input[type=file]{padding:10px;font-size:14px;overflow:hidden}
+.picker input::file-selector-button{background:#263d31;color:white;padding:12px;border:none;margin-right:12px;cursor:pointer}
+.previews{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(135px,100%),1fr));gap:14px}
+.preview img{display:block;margin:0;width:100%;object-fit:contain;height:220px;padding:0;border:0;background:#f4efe5}
+.creator .preview button{background:transparent;color:#783a32;padding:10px;text-decoration:underline;letter-spacing:.1em}
+.creator [role=alert],.creator [role=status]{color:#852728;overflow-wrap:anywhere}
+</style>

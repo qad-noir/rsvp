@@ -5,7 +5,7 @@ const id=location.pathname.split('/')[2]
 const token=location.hash.slice(1)
 const api='/api/'+(id||'')
 
-function Form({children,button}){
+function Form({children,button,images}){
  const [status,set]=useState('')
  const [reply,choose]=useState('')
  const [note,write]=useState('')
@@ -21,7 +21,18 @@ function Form({children,button}){
   const data=id?Object.fromEntries(new FormData(event.target)):invitationData(event.target)
   set('Saving…')
   try{
-   const response=await fetch(api,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)})
+   let body=JSON.stringify(data)
+   if(images){
+    body=new FormData()
+    body.set('details',JSON.stringify(data))
+    for(const [key,items] of Object.entries(images)){
+     items.forEach((item,i)=>{
+      if(item.file)body.set(key+i,item.file)
+     })
+    }
+   }
+   const response=await fetch(api,{method:'POST',headers:images?{}:{'Content-Type':'application/json'},body})
+   if(response.status===413)return set('Please choose smaller photos. The total upload limit is 60 MB.')
    if(!response.ok) throw Error()
    const result=await response.json()
    if(id)set('saved')
@@ -47,6 +58,7 @@ function Form({children,button}){
 </>:children}<button disabled={status==='Saving…'}>{button}</button><div role="status">{status}</div></form>
 }
 
+
 function invitationData(form){
  const data=Object.fromEntries(new FormData(form))
  for(const key of ['fullNames','families']){
@@ -63,9 +75,57 @@ function invitationData(form){
  return data
 }
 
+function Preview({item,label,remove}){
+ const [src,setSrc]=useState(item.src)
+ React.useEffect(()=>{
+  if(!item.file)return
+  const link=URL.createObjectURL(item.file)
+  setSrc(link)
+  return ()=>URL.revokeObjectURL(link)
+ },[item])
+ return <div className="preview">
+  <img src={src} alt={label}/>
+  <button type="button" aria-label={'Remove '+label} onClick={remove}>Remove</button>
+ </div>
+}
+
+function ImagePicker({name,label,items,change}){
+ const [message,notify]=useState('')
+ const multiple=name==='extra'
+ function pick(event){
+  const selected=Array.from(event.target.files)
+  event.target.value=''
+  if(!selected.length)return
+  const next=multiple?[...items]:[]
+  const errors=[]
+  for(const file of selected){
+   if(!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>15*1024*1024||!file.size){
+    errors.push(file.name+' must be a JPEG, PNG or WebP up to 15 MB.')
+   }else if(next.length>=20)errors.push('Choose up to 20 gallery photos.')
+   else next.push({file})
+  }
+  if(next.length)change(next)
+  notify(errors.join(' '))
+ }
+ return <div className="picker">
+  <label>{label}<input type="file" multiple={multiple} accept="image/jpeg,image/png,image/webp" onChange={pick}/></label>
+  {message&&<p role="alert">{message}</p>}
+  <input type="hidden" name={name} value={items.map(item=>item.src||'upload').join(' ')}/>
+  <div className="previews">{items.map((item,index)=><Preview key={index} item={item} label={label+' '+(index+1)} remove={()=>change(items.filter(other=>other!==item))}/>)}</div>
+ </div>
+}
+
 function Create(){
  const [sample,setSample]=useState(null)
- function reset(data){setSample(data)}
+ const [images,setImages]=useState({photo:[],extra:[],card:[]})
+ function reset(data){
+  setSample(data)
+  setImages({
+   photo:data?.photo?[{src:data.photo}]:[],
+   extra:(data?.extra||'').split(/\s+/).filter(Boolean).map(src=>({src})),
+   card:data?.card?[{src:data.card}]:[]
+  })
+ }
  const [error,setError]=useState('')
  async function loadSample(){
   try{
@@ -86,7 +146,7 @@ function Create(){
  {!sample&&<button type="button" onClick={loadSample}>Use SAMPLE sample</button>}
  {sample&&<button type="button" onClick={()=>reset(null)}>Start with a blank invitation</button>}
  {error&&<p role="alert">{error}</p>}
- <Form key={sample?'sample':'blank'} button="Create wedding">
+ <Form images={images} key={sample?'sample':'blank'} button="Create wedding">
  <p>Fields marked * are required. Use the short names on the cover and full names on the formal invitation.</p>
  <fieldset><legend>The couple</legend>
  {field('Wedding title','edition',{placeholder:'SAMPLE 2027'})}
@@ -107,6 +167,10 @@ function Create(){
  </fieldset>
  <fieldset><legend>Story and photographs</legend>
  {field('Our story · separate chapters with a blank line','story',{lines:8})}
+ <p>Choose JPEG, PNG or WebP images. Up to 15 MB each and 60 MB in total.</p>
+ {Object.entries({photo:'Cover photo',extra:'Gallery photos',card:'Invitation card'}).map(([name,label])=>
+  <ImagePicker key={name} name={name} label={label} items={images[name]} change={items=>setImages(previous=>({...previous,[name]:items}))}/>
+ )}
  {field('Wedding song link','song',url)}
  </fieldset>
  </Form></section>
