@@ -13,7 +13,7 @@
     "dev:pages": "npm run build:pages && wrangler pages dev --port 3061",
     "db:pages": "wrangler d1 execute rsvp-weddings --file migrations/0001_weddings.sql --yes",
     "import:sample": "node scripts/import-sample.mjs",
-    "deploy:pages": "npm run build:pages && wrangler pages deploy dist --project-name sample-wedding-rsvp --branch master"
+    "deploy:pages": "npm run build:pages && wrangler pages deploy dist --project-name rsvp --branch master"
   },
   "devDependencies": {
     "node": "^22.22.0",

@@ -1,5 +1,5 @@
 {
-  "name": "sample-wedding-rsvp",
+  "name": "rsvp",
   "pages_build_output_dir": "./dist",
   "compatibility_date": "2026-06-01",
   "d1_databases": [

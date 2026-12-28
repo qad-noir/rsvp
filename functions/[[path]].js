@@ -1,3 +1,4 @@
+import {invitationSlug} from '../links.mjs'
 const MiB = 1024 * 1024
 
 function json(value, status = 200) {
@@ -43,9 +44,15 @@ async function saveWedding(env, data, files) {
       await env.MEDIA.put(asset, file.stream(), {httpMetadata:{contentType:mime}})
       stored.push(asset)
     }
-    await env.DB.prepare('INSERT INTO weddings(id,token,details) VALUES(?,?,?)')
-      .bind(key,token,JSON.stringify(data)).run()
-    return json({key,token})
+    const slug=invitationSlug(data)
+    const link=env.DB.prepare('INSERT INTO invitation_links(slug,wedding) VALUES(?,?) ON CONFLICT DO NOTHING')
+    const results=await env.DB.batch([
+      env.DB.prepare('INSERT INTO weddings(id,token,details) VALUES(?,?,?)').bind(key,token,JSON.stringify(data)),
+      link.bind(slug,key),
+      link.bind(slug+'-'+key.slice(0,8),key),
+      env.DB.prepare('SELECT slug FROM invitation_links WHERE wedding=?').bind(key)
+    ])
+    return json({key,token,slug:results[3].results[0]?.slug})
   } catch (error) {
     if (stored.length) await env.MEDIA.delete(stored)
     throw error
@@ -53,6 +60,11 @@ async function saveWedding(env, data, files) {
 }
 
 async function api(request,env,id) {
+  if (id && id.length !== 36) {
+    const alias=await env.DB.prepare('SELECT wedding FROM invitation_links WHERE slug=?').bind(id).first()
+    if(!alias)return json('Wedding unavailable',404)
+    id=alias.wedding
+  }
   const row = id && await env.DB.prepare('SELECT token,details FROM weddings WHERE id=?').bind(id).first()
   if (id && !row) return json('Wedding unavailable',404)
   if (request.method === 'GET' && row) {
@@ -61,6 +73,7 @@ async function api(request,env,id) {
     if (row.token && request.headers.get('Authorization') === row.token) {
       const guests = await env.DB.prepare('SELECT name,attending,size,note FROM guests WHERE wedding=? ORDER BY rowid DESC').bind(id).all()
       details.guests = guests.results
+      details.slug = (await env.DB.prepare('SELECT slug FROM invitation_links WHERE wedding=?').bind(id).first())?.slug
     }
     return json(details)
   }

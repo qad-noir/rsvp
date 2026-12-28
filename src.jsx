@@ -10,8 +10,9 @@ import React,{useState} from 'react'
 import {createRoot} from 'react-dom/client'
 
 const previewing=location.search==='?preview' && window.parent!==window
-const id=location.pathname.split('/')[2]
-const token=location.hash.slice(1)
+const parts=location.pathname.split('/')
+const id=parts[1]==='w'?parts[2]:parts[1]
+const token=parts[1]==='w'?location.hash.slice(1):''
 const api='/api/'+(id||'')
 
 function Form({children,button,images,onInput}){
@@ -199,7 +200,7 @@ function Create(){
  }
  const url={type:'url',pattern:'https://.*',placeholder:'https://'}
  return <section className="creator">
- <small>With love · Wedding invitations</small><h1>Create your <i>invitation</i></h1>
+ <small>RSVP · Wedding invitations</small><h1>Create your <i>invitation</i></h1>
  {!sample&&<button type="button" onClick={loadSample}>Use SAMPLE sample</button>}
  {sample&&<button type="button" onClick={()=>reset(null)}>Start with a blank invitation</button>}
  {error&&<p role="alert">{error}</p>}
@@ -233,8 +234,8 @@ function Create(){
  </Form><LivePreview draft={draft} images={images}/></div></section>
 }
 
-function GuestList({first,second,guests}){
- const link=location.origin+location.pathname
+function GuestList({first,second,guests,slug}){
+ const link=location.origin+(slug?'/'+slug:location.pathname)
  return <section><small>Private guest list</small><h2>{first} &amp; {second}</h2>
  <article>Bookmark this private page to return to your guest list.
  <label>Share this invitation<input readOnly value={link} onClick={e=>e.target.select()}/></label>

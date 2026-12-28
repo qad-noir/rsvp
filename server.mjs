@@ -1,3 +1,4 @@
+import {invitationSlug} from './links.mjs'
 import {createServer} from 'node:http'
 import {DatabaseSync} from 'node:sqlite'
 import {randomUUID} from 'node:crypto'
@@ -6,6 +7,7 @@ const db=new DatabaseSync(process.env.RSVP_DB || 'weddings.db')
 db.exec(`CREATE TABLE IF NOT EXISTS weddings(id TEXT PRIMARY KEY, token TEXT, details TEXT);
 CREATE TABLE IF NOT EXISTS guests(wedding TEXT REFERENCES weddings(id), name TEXT, attending TEXT, size INTEGER, note TEXT)`)
 db.exec('CREATE TABLE IF NOT EXISTS images(id TEXT PRIMARY KEY, wedding TEXT REFERENCES weddings(id), mime TEXT, content BLOB)')
+db.exec(readFileSync('migrations/0002_links.sql','utf8'))
 const limit=60*1024*1024
 
 function imageType(bytes){
@@ -40,7 +42,7 @@ async function collectImages(data,form){
 const find=id=>db.prepare('SELECT * FROM weddings WHERE id=?').get(id)
 createServer(async(req,res)=>{
  const url=new URL(req.url,'http://localhost')
- const [,route,id]=url.pathname.split('/')
+ const [,route,pathId]=url.pathname.split('/')
  function send(data,status=200){
   res.writeHead(status,{'Content-Type':'application/json','Cache-Control':'no-store'})
   res.end(JSON.stringify(data))
@@ -65,12 +67,14 @@ createServer(async(req,res)=>{
    res.setHeader('Content-Type',js?'text/javascript':'text/html; charset=utf-8')
    return res.end(readFileSync(js?'app.js':'index.html'))
   }
+  const id=pathId && (db.prepare('SELECT wedding FROM invitation_links WHERE slug=?').get(pathId)?.wedding||pathId)
   const row=id && find(id)
   if(id && !row)return send('Wedding unavailable',404)
   if(req.method==='GET' && row){
    const result=JSON.parse(row.details)
    if(req.headers.authorization===row.token)
     result.guests=db.prepare('SELECT name,attending,size,note FROM guests WHERE wedding=? ORDER BY rowid DESC').all(id)
+   if(result.guests)result.slug=db.prepare('SELECT slug FROM invitation_links WHERE wedding=?').get(id)?.slug
    return send(result)
   }
   const type=req.headers['content-type']||''
@@ -95,9 +99,15 @@ createServer(async(req,res)=>{
    if(!['first','second','date','venue'].every(valid)||!/^\d{4}-\d\d-\d\d$/.test(data.date)||isNaN(Date.parse(data.date)))return send('Check wedding details',400)
    const key=randomUUID(),token=randomUUID()
    const images=form?await collectImages(data,form):[]
+   let slug=invitationSlug(data)
    db.exec('BEGIN')
    try{
     db.prepare('INSERT INTO weddings VALUES(?,?,?)').run(key,token,JSON.stringify(data))
+    const add=db.prepare('INSERT INTO invitation_links(slug,wedding) VALUES(?,?) ON CONFLICT DO NOTHING')
+    if(!add.run(slug,key).changes){
+     slug+='-'+key.slice(0,8)
+     if(!add.run(slug,key).changes)slug=null
+    }
     const save=db.prepare('INSERT INTO images VALUES(?,?,?,?)')
     for(const [asset,mime,bytes] of images)save.run(asset,key,mime,bytes)
     db.exec('COMMIT')
@@ -105,7 +115,7 @@ createServer(async(req,res)=>{
     db.exec('ROLLBACK')
     throw error
    }
-   return send({key,token})
+   return send({key,token,slug})
   }
   if(!valid('name')||!['Yes','No'].includes(data.attending)||!['1','2','3','4','5'].includes(data.size))return send('Check your response',400)
   db.prepare('INSERT INTO guests VALUES(?,?,?,?,?)').run(id,data.name.trim(),data.attending,data.attending==='Yes'?Number(data.size):0,String(data.note||''))
