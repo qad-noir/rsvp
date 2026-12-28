@@ -84,6 +84,31 @@ function Portrait({url,index,names}){
 }
 
 function Wedding({first,second,date,story,photo,venue,reception,song,extra,edition:brand,fullNames,families,ceremony,colours,toast,citation,phones,card}){
+ React.useEffect(()=>{
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return
+  const observer=new IntersectionObserver(entries=>{
+   for(const {target,isIntersecting,intersectionRatio} of entries){
+    if(!isIntersecting||intersectionRatio<0.15)continue
+    target.style.opacity=''
+    target.animate([{opacity:0,transform:'translateY(20px)'},{opacity:1,transform:'translateY(0)'}],
+     {duration:650,easing:'ease-out',delay:Number(target.dataset.delay||0),fill:'backwards'})
+    observer.unobserve(target)
+   }
+  },{threshold:0.15})
+  function reveal(selector,step=0,cycle=1){
+   document.querySelectorAll(selector).forEach((node,index)=>{
+    node.dataset.delay=(index%cycle)*step
+    node.style.opacity='0'
+    observer.observe(node)
+   })
+  }
+  reveal('#invite, #story > small, #story .split > div:first-child, #countdown, #gallery .split, #day > h2, #day .palette, #reply > small, #reply .split > *, #closing, #soundtrack > h2')
+  reveal('.timeline > div',50,6)
+  reveal('.photos > article',60,3)
+  reveal('#day .pair > div',100,2)
+  reveal('#soundtrack article',80,2)
+  return ()=>observer.disconnect()
+ },[])
  const names=first+' & '+second
  const day=new Date(date+'T12:00').toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'})
  const edition=brand||(first+second+date.slice(0,4)).toUpperCase()
