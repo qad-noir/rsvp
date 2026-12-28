@@ -53,7 +53,7 @@ function Countdown({date,names,start}){
  },[])
  const seconds=Math.max(0,Math.floor((new Date(start||date+'T00:00')-now)/1000))
  const values=[Math.floor(seconds/86400),Math.floor(seconds/3600)%24,Math.floor(seconds/60)%60,seconds%60]
- return <section id="countdown"><small>Every day brings us closer</small>
+ return <section id="countdown"><Sprig position="corner"/><small>Every day brings us closer</small>
  <h2>{seconds?<>Counting down<br/><i>to our wedding</i></>:'Our wedding day has arrived'}</h2>
  <div>{names} · {new Date(date+'T12:00').toLocaleDateString('en-GB',{dateStyle:'long'})}</div>
  {seconds>0&&<div className="clock">{['Days','Hours','Minutes','Seconds'].map((unit,index)=><div key={unit}>{String(values[index]).padStart(2,'0')}<small>{unit}</small></div>)}</div>}
@@ -83,6 +83,28 @@ function Portrait({url,index,names}){
  </article>
 }
 
+function Sprig({position}){
+ const upright=['portrait','replyLeaf','lastLeaf'].includes(position)
+ return <svg aria-hidden="true" className={'sprig '+position} viewBox="0 0 120 200" fill="none" stroke="currentColor" strokeWidth="1.1" strokeLinecap="round" strokeLinejoin="round">
+  {upright?<g>
+   <path d="M94 188 C91 157 48 96 45 35 M53 78 Q59 57 65 39 M64 105 L35 88 M71 132 L90 89 M85 157 L48 143 M87 162 L98 140 M91 175 L82 168"/>
+   <path d="M65 39 C55 31 58 17 68 9 C77 20 75 31 65 39Z"/>
+   <path d="M35 88 C19 90 8 80 7 63 C26 63 37 73 35 88Z"/>
+   <path d="M90 89 C77 79 81 61 96 50 C106 67 101 80 90 89Z"/>
+   <path d="M48 143 C30 146 18 135 17 118 C36 116 50 125 48 143Z"/>
+   <path d="M98 140 C92 121 103 108 117 101 C120 119 115 132 98 140Z"/>
+   <path d="M82 168 C68 172 56 166 51 151 C67 149 79 155 82 168Z"/>
+  </g>:<g>
+   <path d="M11 188 Q46 122 91 35 M22 167 L13 167 M34 144 L26 91 M44 125 L50 123 M52 110 L81 91 M65 85 L58 46 M78 60 L94 48"/>
+   <path d="M13 167 C1 160 0 144 7 130 C20 139 23 154 13 167Z"/>
+   <path d="M26 91 C10 84 9 65 18 49 C34 58 38 80 26 91Z"/>
+   <path d="M50 123 Q61 99 93 108 Q82 132 50 123Z"/>
+   <path d="M81 91 C78 74 94 60 115 61 Q113 88 81 91Z"/>
+   <path d="M58 46 Q38 30 54 5 Q75 22 58 46Z"/>
+   <path d="M94 48 Q91 26 118 21 Q118 44 94 48Z"/>
+  </g>}
+ </svg>
+}
 function Wedding({first,second,date,story,photo,venue,reception,song,extra,edition:brand,fullNames,families,ceremony,colours,toast,citation,phones,card}){
  React.useEffect(()=>{
   if(matchMedia('(prefers-reduced-motion: reduce)').matches)return
@@ -123,13 +145,13 @@ function Wedding({first,second,date,story,photo,venue,reception,song,extra,editi
  <div className="actions"><a href={story?'#story':'#invite'}>♡　{story?'Enter Our Love Story':'Open Invitation'}</a><a href="#reply">Celebrate with us　↗</a></div>
  <div className="fine">Your presence would mean the world to us.</div></div>
  <aside><small>The beginning of our forever</small>
- <figure>{photo?<img src={photo} alt="Wedding portrait"/>:<em>{first[0]} &amp; {second[0]}</em>}
+ <figure><Sprig position="portrait"/>{photo?<img src={photo} alt="Wedding portrait"/>:<em>{first[0]} &amp; {second[0]}</em>}
  <b>WITH<i>love</i></b></figure>
- <em>{first} &amp; {second} · Our beautiful forever</em></aside></header> <section id="invite"><small>01 / The invitation</small><small>You are warmly invited</small>
+ <em>{first} &amp; {second} · Our beautiful forever</em></aside></header> <section id="invite"><Sprig position="leftLeaf"/><Sprig position="rightLeaf"/><small>01 / The invitation</small><small>You are warmly invited</small>
  <h2>Together with love<br/><i>and our families</i></h2><i>✧</i>
  <div className="pair"><div><small>The family of</small>{families?.[0]||first}</div><div><small>The family of</small>{families?.[1]||second}</div></div>
  <p>We cordially invite you to the {ceremony||'wedding'} of our beloved children on {day}.</p><h3>{fullNames?.[0]||first}<br/><i>&amp;</i><br/>{fullNames?.[1]||second}</h3>{card&&<details><summary>View the original invitation</summary><img src={card} alt="SAMPLE 2027 invitation"/></details>}<a href="#reply">RSVP</a></section>
- {story&&<section id="story"><small>02 / Our love story</small><div className="split"><div><small>{names}</small><h2>Our Love Story</h2><p>{story.split(/\n\s*\n/)[0]}</p>{photo&&<div className="storyPortrait"><img src={photo} alt={names}/></div> }</div>
+ {story&&<section id="story"><small>02 / Our love story</small><div className="split"><div><small>{names}</small><h2>Our Love Story</h2><p>{story.split(/\n\s*\n/)[0]}</p>{photo&&<div className="storyPortrait"><img src={photo} alt={names}/><Sprig position="storyLeaf"/></div> }</div>
  <div className="timeline">{story.split(/\n\s*\n/).slice(1).filter(Boolean).map((chapter,index)=><div key={index}><small>Chapter {index+1}</small><h3>{chapter.split(/[.!?]/)[0]}</h3><p>{chapter.slice(chapter.split(/[.!?]/)[0].length+1).trim()}</p></div>)}<div><small>{day}</small><h3>Our wedding</h3></div></div></div></section>}
  <Countdown start={brand==='SAMPLE 2027'?date+'T10:00:00+01:00':undefined} date={date} names={names}/>
  <section id="gallery"><small>03 / Our memories</small><div className="split"><div><small>Moments from our journey</small><h2>Our love,<br/><i>in photographs</i></h2></div><p>{names} · Select a photograph to see it in full.</p></div>
@@ -137,13 +159,13 @@ function Wedding({first,second,date,story,photo,venue,reception,song,extra,editi
  {!photo&&!extra?.trim()&&<div>{names}<br/><small>Photographs coming soon</small></div>}</div></section>
  <section id="day"><small>04 / The wedding day</small><h2>The day we say <i>“I do.”</i></h2><p>▦　{day}</p>
  <h3>Wedding locations</h3><p>Find your way to the church and reception.</p><div className="pair"><div><Location title="Wedding ceremony" place={venue}/></div>
- {reception&&<div><Location title="Reception" place={reception}/></div>}</div>
+ {reception&&<div><Sprig position="receptionLeaf"/><Location title="Reception" place={reception}/></div>}</div>
  {colours&&<><h3>Colours of the day</h3><div className="palette">{colours.map(colour=><span key={colour}>{colour}</span>)}</div></>}
  {toast&&<blockquote><small>Toast</small>{toast}<cite>{citation}</cite></blockquote>}</section>
- <section id="reply"><small>05 / RSVP</small><div className="split"><div><small>{names}</small><h2>Will you<br/><i>join us?</i></h2><p>Please let us know whether you can join us so we can plan for the day.</p><p>Your reply goes directly to our private guest list.</p> {phones&&<div className="contacts"><small>RSVP by phone</small>{phones.map(phone=><a key={phone} href={'tel:'+phone}>{phone}</a>)}</div>}</div> <Form button="Send my RSVP"><label>Full name<input name="name" required/></label><label>Reply<select name="attending"><option>Yes</option><option>No</option></select></label><input type="hidden" name="size" value="1"/><label>Note<textarea name="note"/></label>
+ <section id="reply"><small>05 / RSVP</small><div className="split"><div><small>{names}</small><Sprig position="replyLeaf"/><h2>Will you<br/><i>join us?</i></h2><p>Please let us know whether you can join us so we can plan for the day.</p><p>Your reply goes directly to our private guest list.</p> {phones&&<div className="contacts"><small>RSVP by phone</small>{phones.map(phone=><a key={phone} href={'tel:'+phone}>{phone}</a>)}</div>}</div> <Form button="Send my RSVP"><label>Full name<input name="name" required/></label><label>Reply<select name="attending"><option>Yes</option><option>No</option></select></label><input type="hidden" name="size" value="1"/><label>Note<textarea name="note"/></label>
  </Form></div></section>
- {/^https:\/\//i.test(song)&&<section id="soundtrack"><small>06 / Our soundtrack</small><h2>Our Wedding Soundtrack</h2><article>♫　{names}<br/><a href={song} target="_blank" rel="noreferrer">Listen ↗</a></article></section>}
- <section id="closing"><small>With love</small><h2>See you on<br/><i>our wedding day</i></h2><p>{names} · {day}</p><div className="endline"><span>{edition}</span><a href="#">Back to top ↑</a></div></section></>
+ {/^https:\/\//i.test(song)&&<section id="soundtrack"><small>06 / Our soundtrack</small><h2>Our Wedding Soundtrack</h2><article><Sprig position="songLeaf"/>♫　{names}<br/><a href={song} target="_blank" rel="noreferrer">Listen ↗</a></article></section>}
+ <section id="closing"><Sprig position="lastLeaf"/><small>With love</small><h2>See you on<br/><i>our wedding day</i></h2><p>{names} · {day}</p><div className="endline"><span>{edition}</span><a href="#">Back to top ↑</a></div></section></>
 }
 
 const root=createRoot(document.getElementById('root'))
