@@ -5,6 +5,38 @@ import {readFileSync} from 'node:fs'
 const db=new DatabaseSync(process.env.RSVP_DB || 'weddings.db')
 db.exec(`CREATE TABLE IF NOT EXISTS weddings(id TEXT PRIMARY KEY, token TEXT, details TEXT);
 CREATE TABLE IF NOT EXISTS guests(wedding TEXT REFERENCES weddings(id), name TEXT, attending TEXT, size INTEGER, note TEXT)`)
+db.exec('CREATE TABLE IF NOT EXISTS images(id TEXT PRIMARY KEY, wedding TEXT REFERENCES weddings(id), mime TEXT, content BLOB)')
+const limit=60*1024*1024
+
+function imageType(bytes){
+ if(bytes.length>=4&&bytes.readUInt16BE(0)===0xffd8&&bytes.readUInt16BE(bytes.length-2)===0xffd9)return 'image/jpeg'
+ if(bytes.length>=24&&bytes.readBigUInt64BE(0)===0x89504e470d0a1a0an&&bytes.toString('ascii',12,16)==='IHDR')return 'image/png'
+ if(bytes.toString('ascii',0,4)==='RIFF'&&bytes.toString('ascii',8,12)==='WEBP')return 'image/webp'
+ throw Error('Invalid image')
+}
+
+async function collectImages(data,form){
+ const images=[]
+ let total=0
+ for(const field of ['photo','extra','card']){
+  const paths=(data[field]||'').split(/\s+/).filter(Boolean)
+  if(paths.length>(field==='extra'?20:1))throw Error('Too many images')
+  for(const [index,path] of paths.entries()){
+   if(path!=='upload')continue
+   const file=form.get(field+index)
+   if(!file?.size||file.size>15*1024*1024)throw Error('Invalid upload')
+   total+=file.size
+   if(total>limit)throw Error('Upload too large')
+   const bytes=Buffer.from(await file.arrayBuffer())
+   const asset=randomUUID()
+   images.push([asset,imageType(bytes),bytes])
+   paths[index]='/media/'+asset
+  }
+  data[field]=paths.join(' ')
+ }
+ return images
+}
+
 const find=id=>db.prepare('SELECT * FROM weddings WHERE id=?').get(id)
 createServer(async(req,res)=>{
  const url=new URL(req.url,'http://localhost')
@@ -14,6 +46,12 @@ createServer(async(req,res)=>{
   res.end(JSON.stringify(data))
  }
  try{
+  if(route==='media'){
+   const image=db.prepare('SELECT mime,content FROM images WHERE id=?').get(id)
+   if(!image)return send('Image unavailable',404)
+   res.writeHead(200,{'Content-Type':image.mime,'X-Content-Type-Options':'nosniff','Cache-Control':'private, max-age=86400'})
+   return res.end(image.content)
+  }
   if(route!=='api'){
    if(/^\/sample-wedding\/photo_2026-12-28_10-(51-44|51-46|52-23|52-27|52-33|52-35)\.jpg$/.test(url.pathname)){
     res.setHeader('Content-Type','image/jpeg')
@@ -31,18 +69,38 @@ createServer(async(req,res)=>{
     result.guests=db.prepare('SELECT name,attending,size,note FROM guests WHERE wedding=? ORDER BY rowid DESC').all(id)
    return send(result)
   }
-  if(req.method!=='POST'||req.headers['content-type']!=='application/json')return send('Invalid request',400)
-  let body=''
-  for await(const chunk of req.setEncoding('utf8')){
-   body+=chunk
-   if(body.length>12000)return send('Too long',413)
+  const type=req.headers['content-type']||''
+  const multipart=!id&&type.startsWith('multipart/form-data;')
+  if(req.method!=='POST'||(!multipart&&type!=='application/json'))return send('Invalid request',400)
+  const max=multipart?limit+65536:12000
+  if(Number(req.headers['content-length'])>max)return send('Too long',413)
+  const chunks=[]
+  let length=0
+  for await(const chunk of req){
+   length+=chunk.length
+   if(length>max)return send('Too long',413)
+   chunks.push(chunk)
   }
-  const data=JSON.parse(body)
+  const body=Buffer.concat(chunks)
+  const form=multipart?await new Response(body,{headers:{'Content-Type':type}}).formData():null
+  const details=form?form.get('details'):body.toString('utf8')
+  if(typeof details!=='string'||details.length>12000)return send('Too long',413)
+  const data=JSON.parse(details)
   const valid=key=>typeof data[key]==='string' && data[key].trim()
   if(!id){
    if(!['first','second','date','venue'].every(valid)||!/^\d{4}-\d\d-\d\d$/.test(data.date)||isNaN(Date.parse(data.date)))return send('Check wedding details',400)
    const key=randomUUID(),token=randomUUID()
-   db.prepare('INSERT INTO weddings VALUES(?,?,?)').run(key,token,body)
+   const images=form?await collectImages(data,form):[]
+   db.exec('BEGIN')
+   try{
+    db.prepare('INSERT INTO weddings VALUES(?,?,?)').run(key,token,JSON.stringify(data))
+    const save=db.prepare('INSERT INTO images VALUES(?,?,?,?)')
+    for(const [asset,mime,bytes] of images)save.run(asset,key,mime,bytes)
+    db.exec('COMMIT')
+   }catch(error){
+    db.exec('ROLLBACK')
+    throw error
+   }
    return send({key,token})
   }
   if(!valid('name')||!['Yes','No'].includes(data.attending)||!['1','2','3','4','5'].includes(data.size))return send('Check your response',400)
@@ -50,4 +108,5 @@ createServer(async(req,res)=>{
   send({saved:true})
  }catch{send('Unable to process request',400)}
 }).listen(Number(process.env.PORT||3000))
+
 
