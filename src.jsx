@@ -1,11 +1,12 @@
 import React,{useState} from 'react'
 import {createRoot} from 'react-dom/client'
 
+const previewing=location.search==='?preview' && window.parent!==window
 const id=location.pathname.split('/')[2]
 const token=location.hash.slice(1)
 const api='/api/'+(id||'')
 
-function Form({children,button,images}){
+function Form({children,button,images,onInput}){
  const [status,set]=useState('')
  const [reply,choose]=useState('')
  const [note,write]=useState('')
@@ -18,6 +19,7 @@ function Form({children,button,images}){
  },[status])
  async function submit(event){
   event.preventDefault()
+  if(previewing)return
   const data=id?Object.fromEntries(new FormData(event.target)):invitationData(event.target)
   set('Saving…')
   try{
@@ -45,7 +47,7 @@ function Form({children,button,images}){
   <p>Your RSVP has been saved. Thank you for letting us know.</p>
   <span aria-hidden="true">♡</span>
  </div>
- return <form onSubmit={submit}>{id?<>  <div className="hint">Fields marked * are required.</div>
+ return <form onInput={onInput} onSubmit={submit}>{id||previewing?<>  <div className="hint">Fields marked * are required.</div>
   <label>Guest full name *<input autoComplete="name" name="name" required maxLength="120"/></label>
   <fieldset><legend>Will you be attending? *</legend>
    <div className="options">{['Yes','No'].map(value=><label key={value}>
@@ -55,7 +57,7 @@ function Form({children,button,images}){
   </fieldset>
   {reply==='Yes'?<label>Number attending *<input name="size" type="number" min="1" max="5" required defaultValue="1"/><span className="hint">From 1 to 5 guests, including yourself.</span></label>:<input type="hidden" name="size" value="1"/>}
   <label>A note for the couple <span>(optional)</span><textarea name="note" value={note} maxLength={500} onChange={event=>write(event.target.value)}/><span className="hint">{note.length} / 500 characters</span></label>
-</>:children}<button disabled={status==='Saving…'}>{button}</button><div role="status">{status}</div></form>
+</>:children}<button disabled={previewing||status==='Saving…'}>{button}</button><div role="status">{status}</div></form>
 }
 
 
@@ -115,10 +117,57 @@ function ImagePicker({name,label,items,change}){
  </div>
 }
 
+function LivePreview({draft,images}){
+ const frame=React.useRef(null)
+ const container=React.useRef(null)
+ const [mobile,setMobile]=useState(false)
+ const [width,setWidth]=useState(0)
+ const [ready,setReady]=useState(false)
+ React.useEffect(()=>{
+  const observer=new ResizeObserver(([entry])=>setWidth(entry.contentRect.width))
+  observer.observe(container.current)
+  return ()=>observer.disconnect()
+ },[])
+ const photos=React.useMemo(()=>{
+  const urls=[]
+  function source(item){
+   if(!item.file)return item.src
+   const url=URL.createObjectURL(item.file)
+   urls.push(url)
+   return url
+  }
+  return {photo:images.photo.map(source)[0],card:images.card.map(source)[0],extra:images.extra.map(source).join(' '),urls}
+ },[images])
+ React.useEffect(()=>()=>photos.urls.forEach(url=>URL.revokeObjectURL(url)),[photos])
+ React.useEffect(()=>{
+  if(!ready)return
+  const {photo='',card='',extra}=photos
+  const data={...draft,photo,card,extra}
+  for(const [key,fallback] of Object.entries({first:'First name',second:'Second name',venue:'Ceremony venue',date:'2027-01-01'})){
+   if(!data[key]?.trim())data[key]=fallback
+  }
+  if(!draft.date){data.undated=true;data.edition||=(data.first+data.second).toUpperCase()}
+  frame.current.contentWindow.postMessage({type:'wedding-preview',data},location.origin)
+ },[ready,draft,photos])
+ const screen=mobile?390:1440
+ const scale=Math.min(1,width/screen)
+ return <aside className="live">
+  <div className="switcher"><small>Live preview</small>
+  {[false,true].map(phone=><button key={String(phone)} type="button" aria-pressed={mobile===phone} onClick={()=>setMobile(phone)}>{phone?'Mobile':'Desktop'}</button>)}</div>
+  <div className="viewport" ref={container}>
+   <iframe title="Invitation preview" ref={frame} src="/?preview" onLoad={()=>setReady(true)}
+    style={{width:screen,height:Math.max(844,window.innerHeight*(window.innerWidth<=1040 ? .36 : .72)/(scale||1)),transform:'scale('+scale+')'}}/>
+  </div>
+  <div className="previewHelp">Scroll inside the invitation to explore it. RSVP is disabled in preview.</div>
+ </aside>
+}
+
 function Create(){
+ const [draft,setDraft]=useState({})
  const [sample,setSample]=useState(null)
  const [images,setImages]=useState({photo:[],extra:[],card:[]})
  function reset(data){
+  setDraft(data||{})
   setSample(data)
   setImages({
    photo:data?.photo?[{src:data.photo}]:[],
@@ -146,7 +195,7 @@ function Create(){
  {!sample&&<button type="button" onClick={loadSample}>Use SAMPLE sample</button>}
  {sample&&<button type="button" onClick={()=>reset(null)}>Start with a blank invitation</button>}
  {error&&<p role="alert">{error}</p>}
- <Form images={images} key={sample?'sample':'blank'} button="Create wedding">
+ <div className="workspace"><Form onInput={event=>setDraft(invitationData(event.currentTarget))} images={images} key={sample?'sample':'blank'} button="Create wedding">
  <p>Fields marked * are required. Use the short names on the cover and full names on the formal invitation.</p>
  <fieldset><legend>The couple</legend>
  {field('Wedding title','edition',{placeholder:'SAMPLE 2027'})}
@@ -173,7 +222,7 @@ function Create(){
  )}
  {field('Wedding song link','song',url)}
  </fieldset>
- </Form></section>
+ </Form><LivePreview draft={draft} images={images}/></div></section>
 }
 
 function GuestList({first,second,guests}){
@@ -253,7 +302,7 @@ function Sprig({position}){
   </g>}
  </svg>
 }
-function Wedding({first,second,date,time,story,photo,venue,reception,song,extra,edition:brand,fullNames,families,ceremony,colours,toast,citation,phones,card}){
+function Wedding({undated,first,second,date,time,story,photo,venue,reception,song,extra,edition:brand,fullNames,families,ceremony,colours,toast,citation,phones,card}){
  React.useEffect(()=>{
   if(matchMedia('(prefers-reduced-motion: reduce)').matches)return
   const observer=new IntersectionObserver(entries=>{
@@ -293,9 +342,9 @@ function Wedding({first,second,date,time,story,photo,venue,reception,song,extra,
   return ()=>document.removeEventListener('keydown',dismiss)
  },[open])
  const names=first+' & '+second
- const day=new Date(date+'T12:00').toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'})
+ const day=undated?'Date to be announced':new Date(date+'T12:00').toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'})
  const ceremonyTime=time||(brand==='SAMPLE 2027'?'10:00':'')
- const timeLabel=ceremonyTime?new Date(date+'T'+ceremonyTime).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})+' · West Africa Time (UTC+1)':venue.split(',')[0]
+ const timeLabel=previewing&&!ceremonyTime?'Time to be announced':ceremonyTime?new Date(date+'T'+ceremonyTime).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})+' · West Africa Time (UTC+1)':venue.split(',')[0]
  const edition=brand||(first+second+date.slice(0,4)).toUpperCase()
  return <>
  <nav id="top" className={open?'open':''} onClick={event=>{if(event.target.closest('a'))setOpen(false)}}><strong><span>{first[0]}<b>{second[0]}</b></span>{edition}<small>A celebration of love</small></strong>
@@ -307,7 +356,7 @@ function Wedding({first,second,date,time,story,photo,venue,reception,song,extra,
  <h1>{first} <i>&amp;</i> {second}</h1>
  <div className="names">{fullNames?.[0]||first}<br/>&amp; {fullNames?.[1]||second}</div>
  <p>{ceremony||'We invite you to celebrate our wedding.'}</p>
- <div className="date">▦　{new Date(date+'T12:00').toLocaleDateString('en-GB',{weekday:'long'})}, {day}</div>
+ <div className="date">▦　{!undated&&new Date(date+'T12:00').toLocaleDateString('en-GB',{weekday:'long'})}, {day}</div>
  <div className="time">{timeLabel}</div>
  <div className="actions"><a href={story?'#story':'#invite'}>♡　{story?'Enter Our Love Story':'Open Invitation'}</a><a href="#reply">Celebrate with us　↗</a></div>
  <div className="fine">Your presence would mean the world to us.</div></div>
@@ -317,12 +366,12 @@ function Wedding({first,second,date,time,story,photo,venue,reception,song,extra,
  <em>{first} &amp; {second} · Our beautiful forever</em></aside></header> <section id="invite"><Sprig position="leftLeaf"/><Sprig position="rightLeaf"/><small>01 / The invitation</small><small>You are warmly invited</small>
  <h2>Together with love<br/><i>and our families</i></h2><i>✧</i>
  <div className="pair"><div><small>The family of</small>{families?.[0]||first}</div><div><small>The family of</small>{families?.[1]||second}</div></div>
- <p>We cordially invite you to the {ceremony||'wedding'} of our beloved children on {day}.</p><h3>{fullNames?.[0]||first}<br/><i>&amp;</i><br/>{fullNames?.[1]||second}</h3>{card&&<details><summary>View the original invitation</summary><img src={card} alt={edition+' invitation'}/></details>}<a href="#reply">RSVP</a></section>
+ <p>We cordially invite you to the {ceremony||'wedding'} of our beloved children{undated?'. Wedding date to be announced.':' on '+day+'.'}</p><h3>{fullNames?.[0]||first}<br/><i>&amp;</i><br/>{fullNames?.[1]||second}</h3>{card&&<details><summary>View the original invitation</summary><img src={card} alt={edition+' invitation'}/></details>}<a href="#reply">RSVP</a></section>
  {story&&<section id="story"><small>02 / Our love story</small><div className="split"><div><small>{names}</small><h2>Our Love Story</h2><p>{story.split(/\n\s*\n/)[0]}</p>{photo&&<div className="storyPortrait"><img src={photo} alt={names}/><Sprig position="storyLeaf"/></div> }</div>
  <div className="timeline">{story.split(/\n\s*\n/).slice(1).filter(Boolean).map((chapter,index)=><div key={index}><small>Chapter {index+1}</small><h3>{chapter.split(/[.!?]/)[0]}</h3><p>{chapter.slice(chapter.split(/[.!?]/)[0].length+1).trim()}</p></div>)}<div><small>{day}</small><h3>Our wedding</h3></div></div></div></section>}
- <Countdown timeLabel={timeLabel} start={ceremonyTime?date+'T'+ceremonyTime+':00+01:00':undefined} date={date} names={names}/>
+ {!undated&&<Countdown timeLabel={timeLabel} start={ceremonyTime?date+'T'+ceremonyTime+':00+01:00':undefined} date={date} names={names}/>}
  <section id="gallery"><small>03 / Our memories</small><div className="split"><div><small>Moments from our journey</small><h2>Our love,<br/><i>in photographs</i></h2></div><p>{names} · Select a photograph to see it in full.</p></div>
- <div className="photos">{[photo,...(extra||'').split(/\s+/)].filter(url=>url.startsWith('/media/')||url.startsWith('/sample-wedding/')||/^https:\/\//i.test(url)).map((url,index)=><Portrait key={index} url={url} names={names} index={index}/>)}
+ <div className="photos">{[photo,...(extra||'').split(/\s+/)].filter(url=>(previewing&&url.startsWith('blob:'))||url.startsWith('/media/')||url.startsWith('/sample-wedding/')||/^https:\/\//i.test(url)).map((url,index)=><Portrait key={index} url={url} names={names} index={index}/>)}
  {!photo&&!extra?.trim()&&<div>{names}<br/><small>Photographs coming soon</small></div>}</div></section>
  <section id="day"><small>04 / The wedding day</small><h2>The day we say <i>“I do.”</i></h2><p>▦　{day}</p>
  <h3>Wedding locations</h3><p>Find your way to the church and reception.</p><div className="pair"><div><Location title="Wedding ceremony" place={time?timeLabel.split(' · ')[0]+', '+venue:venue}/></div>
@@ -337,6 +386,13 @@ function Wedding({first,second,date,time,story,photo,venue,reception,song,extra,
 
 const root=createRoot(document.getElementById('root'))
 async function start(){
+ if(previewing){
+  window.addEventListener('message',event=>{
+   if(event.origin!==location.origin||event.source!==window.parent||event.data?.type!=='wedding-preview')return
+   root.render(<Wedding {...event.data.data}/>)
+  })
+  return
+ }
  if(!id)return root.render(<Create/>)
  const response=await fetch(api,{headers:{Authorization:token}})
  if(!response.ok)return root.render(<p>Invitation unavailable</p>)
@@ -345,21 +401,3 @@ async function start(){
  root.render(token?wedding.guests?<GuestList {...wedding}/>:<p>Invalid private link</p>:<Wedding {...wedding}/>)
 }
 start().catch(()=>root.render(<p>Unable to load invitation. Please reload.</p>))
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
