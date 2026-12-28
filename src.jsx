@@ -25,7 +25,7 @@ function Create(){
  <label>Wedding date<input type="date" name="date" required/></label>
  <label>Ceremony time and venue<input name="venue" required/></label>
  <label>Reception time and venue (optional)<input name="reception"/></label>
- <label>Additional photo URLs, one per line (optional)<textarea name="extra"/></label>
+ <label>Additional photo URLs, one per line (optional)<textarea name="extra"/></label><label>Wedding song link (optional)<input name="song" type="url" pattern="https://.*"/></label><label>Our story (optional)<textarea name="story"/></label>
  <label>Portrait URL (optional)<input type="url" name="photo" pattern="https://.*"/></label>
  </Form></section>
 }
@@ -104,6 +104,8 @@ function Wedding({first,second,date,story,photo,venue,reception,song,extra,editi
  <h2>Together with love<br/><i>and our families</i></h2><i>✧</i>
  <div className="pair"><div><small>The family of</small>{families?.[0]||first}</div><div><small>The family of</small>{families?.[1]||second}</div></div>
  <p>We cordially invite you to the {ceremony||'wedding'} of our beloved children on {day}.</p><h3>{fullNames?.[0]||first}<br/><i>&amp;</i><br/>{fullNames?.[1]||second}</h3>{card&&<details><summary>View the original invitation</summary><img src={card} alt="SAMPLE 2027 invitation"/></details>}<a href="#reply">RSVP</a></section>
+ {story&&<section id="story"><small>02 / Our love story</small><div className="split"><div><small>{names}</small><h2>Our Love Story</h2><p>{story.split(/\n\s*\n/)[0]}</p>{photo&&<div className="storyPortrait"><img src={photo} alt={names}/></div> }</div>
+ <div className="timeline">{story.split(/\n\s*\n/).slice(1).filter(Boolean).map((chapter,index)=><div key={index}><small>Chapter {index+1}</small><h3>{chapter.split(/[.!?]/)[0]}</h3><p>{chapter.slice(chapter.split(/[.!?]/)[0].length+1).trim()}</p></div>)}<div><small>{day}</small><h3>Our wedding</h3></div></div></div></section>}
  <Countdown start={brand==='SAMPLE 2027'?date+'T10:00:00+01:00':undefined} date={date} names={names}/>
  <section id="gallery"><small>03 / Our memories</small><div className="split"><div><small>Moments from our journey</small><h2>Our love,<br/><i>in photographs</i></h2></div><p>{names} · Select a photograph to see it in full.</p></div>
  <div className="photos">{[photo,...(extra||'').split(/\s+/)].filter(url=>url.startsWith('/sample-wedding/')||/^https:\/\//i.test(url)).map((url,index)=><Portrait key={index} url={url} names={names} index={index}/>)}
@@ -115,6 +117,7 @@ function Wedding({first,second,date,story,photo,venue,reception,song,extra,editi
  {toast&&<blockquote><small>Toast</small>{toast}<cite>{citation}</cite></blockquote>}</section>
  <section id="reply"><small>05 / RSVP</small><div className="split"><div><small>{names}</small><h2>Will you<br/><i>join us?</i></h2><p>Please let us know whether you can join us so we can plan for the day.</p><p>Your reply goes directly to our private guest list.</p> {phones&&<div className="contacts"><small>RSVP by phone</small>{phones.map(phone=><a key={phone} href={'tel:'+phone}>{phone}</a>)}</div>}</div> <Form button="Send my RSVP"><label>Full name<input name="name" required/></label><label>Reply<select name="attending"><option>Yes</option><option>No</option></select></label><input type="hidden" name="size" value="1"/><label>Note<textarea name="note"/></label>
  </Form></div></section>
+ {/^https:\/\//i.test(song)&&<section id="soundtrack"><small>06 / Our soundtrack</small><h2>Our Wedding Soundtrack</h2><article>♫　{names}<br/><a href={song} target="_blank" rel="noreferrer">Listen ↗</a></article></section>}
  <section id="closing"><small>With love</small><h2>See you on<br/><i>our wedding day</i></h2><p>{names} · {day}</p><div className="endline"><span>{edition}</span><a href="#">Back to top ↑</a></div></section></>
 }
 
