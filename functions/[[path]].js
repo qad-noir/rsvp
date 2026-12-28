@@ -109,7 +109,7 @@ export async function onRequest({request,env,next}) {
   const path = new URL(request.url).pathname
   const match = path.match(/^\/api\/([^/]*)$/)
   if (match) return api(request,env,match[1])
-  if (path.startsWith('/media/') || path.startsWith('/sample-wedding/')) {
+  if (path.startsWith('/media/') || /^\/[a-z0-9-]+\/photo_[\d_-]+\.jpg$/.test(path)) {
     const image = await env.MEDIA.get(path.slice(1))
     if (!image) return json('Image unavailable',404)
     return new Response(image.body,{headers:{

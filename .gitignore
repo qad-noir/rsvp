@@ -3,7 +3,8 @@ app.js
 *.db*
 
 # Local wedding assets and browser comparisons
-/sample-wedding/
+/*/photo_*.jpg
+/.history/
 /comparison/
 /*.png
 *.db-wal

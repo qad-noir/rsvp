@@ -1,3 +1,4 @@
+import {sampleTemplate} from './template.mjs'
 import Lightbox from 'yet-another-react-lightbox'
 import Zoom from 'yet-another-react-lightbox/plugins/zoom'
 import Counter from 'yet-another-react-lightbox/plugins/counter'
@@ -184,15 +185,6 @@ function Create(){
    card:data?.card?[{src:data.card}]:[]
   })
  }
- const [error,setError]=useState('')
- async function loadSample(){
-  try{
-   const response=await fetch('/api/c7b37228-799d-4b6c-8890-a8810ec512e8')
-   if(!response.ok)throw Error()
-   const data=await response.json()
-   reset({...data,time:'10:00',venue:data.venue.replace(/^10:00 AM, /,'')})
-  }catch{setError('The sample is unavailable. You can still create your own invitation.')}
- }
  const values=sample||{}
  function field(label,name,options={}){
   const {lines,initial=values[name]||'',...props}=options
@@ -201,13 +193,13 @@ function Create(){
  const url={type:'url',pattern:'https://.*',placeholder:'https://'}
  return <section className="creator">
  <small>RSVP · Wedding invitations</small><h1>Create your <i>invitation</i></h1>
- {!sample&&<button type="button" onClick={loadSample}>Use SAMPLE sample</button>}
+ {!sample&&<button type="button" onClick={()=>reset(sampleTemplate)}>Use Sample Template</button>}
  {sample&&<button type="button" onClick={()=>reset(null)}>Start with a blank invitation</button>}
- {error&&<p role="alert">{error}</p>}
+
  <div className="workspace"><Form onInput={event=>setDraft(invitationData(event.currentTarget))} images={images} key={sample?'sample':'blank'} button="Create wedding">
  <p>Fields marked * are required. Use the short names on the cover and full names on the formal invitation.</p>
  <fieldset><legend>The couple</legend>
- {field('Wedding title','edition',{placeholder:'SAMPLE 2027'})}
+ {field('Wedding title','edition',{placeholder:'FASHINA & TOLANI 2028'})}
  <div className="partners">{['first','second'].map((key,i)=><div key={key}>
  {field('Partner '+(i+1)+' · short name *',key,{required:true,maxLength:60})}
  {field('Full name','fullNames'+i,{initial:values.fullNames?.[i]})}
@@ -267,11 +259,10 @@ function Countdown({date,names,start,timeLabel}){
 }
 
 const portraitTitles={
- '51-46':'A quiet moment in white',
- '52-33':'Side by side in red and gold',
- '52-27':'A portrait in white',
- '52-23':'A kiss in the mirror',
- '51-44':'Hand in hand in traditional dress'
+ '/template/courtyard.jpg':'Together in emerald and ivory',
+ '/template/garden.jpg':'A walk through the garden',
+ '/template/laughter.jpg':'Just us, laughing',
+ '/template/lagoon.jpg':'By the water at sunset'
 }
 
 const viewerPlugins=[Zoom,Counter,Captions,Fullscreen]
@@ -279,9 +270,9 @@ const viewerPlugins=[Zoom,Counter,Captions,Fullscreen]
 function Gallery({photo,extra,names}){
  const [index,setIndex]=useState(-1)
  const slides=React.useMemo(()=>[photo,...(extra||'').split(/\s+/)]
-  .filter(url=>(previewing&&url.startsWith('blob:'))||url.startsWith('/media/')||url.startsWith('/sample-wedding/')||/^https:\/\//i.test(url))
+  .filter(url=>(previewing&&url.startsWith('blob:'))||url.startsWith('/media/')||url.startsWith('/template/')||/^\/[a-z0-9-]+\/photo_[\d_-]+\.jpg$/.test(url)||/^https:\/\//i.test(url))
   .map(src=>{
-   const description=src.startsWith('/sample-wedding/')&&portraitTitles[src.slice(-9,-4)]||names
+   const description=portraitTitles[src]||names
    return {src,description,alt:description===names?names:names+' · '+description}
   }),[photo,extra,names])
  if(!slides.length)return <div className="photos"><div>{names}<br/><small>Photographs coming soon</small></div></div>
@@ -362,7 +353,7 @@ function Wedding({undated,first,second,date,time,story,photo,venue,reception,son
  },[open])
  const names=first+' & '+second
  const day=undated?'Date to be announced':new Date(date+'T12:00').toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'})
- const ceremonyTime=time||(brand==='SAMPLE 2027'?'10:00':'')
+ const ceremonyTime=time||venue.match(/^(\d{1,2}:\d{2}) AM, /)?.[1]?.padStart(5,'0')||''
  const timeLabel=previewing&&!ceremonyTime?'Time to be announced':ceremonyTime?new Date(date+'T'+ceremonyTime).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})+' · West Africa Time (UTC+1)':venue.split(',')[0]
  const edition=brand||(first+second+date.slice(0,4)).toUpperCase()
  return <>

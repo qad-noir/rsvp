@@ -1,17 +1,13 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 const base='http://127.0.0.1:3061'
-const sample='/api/c7b37228-799d-4b6c-8890-a8810ec512e8'
+import {sampleTemplate as data} from '../template.mjs'
 const read=async(path,headers={})=>{
  const response=await fetch(base+path,{headers})
  assert.equal(response.status,200,path)
  return response.json()
 }
-const data=await read(sample)
-assert.equal(data.edition,'SAMPLE 2027')
-assert(!data.guests && !data.token)
-const paths=[data.photo,...data.extra.split(' '),data.card]
-assert.equal(paths.length,6)
+const paths=[data.photo,...data.extra.split(' ')]
 for(const path of paths){
  const res=await fetch(base+path)
  assert.deepEqual(Buffer.from(await res.arrayBuffer()),readFileSync('.'+path))
@@ -37,4 +33,3 @@ assert.equal((await read(api,{Authorization:'wrong'})).guests,undefined)
 assert.deepEqual((await read(api,{Authorization:token})).guests.map(item=>item.size),[0,3])
 assert((await (await fetch(base+'/w/'+key)).text()).includes('id="root"'))
 console.log('Sample and all assets verified. Upload, RSVP, guest privacy and direct links passed.')
-

@@ -1,1 +1,1 @@
-{"version":1,"include":["/api/*","/media/*","/sample-wedding/*"],"exclude":[]}
+{"version":1,"include":["/*"],"exclude":["/app.js","/app.css","/template/*"]}

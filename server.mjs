@@ -2,7 +2,7 @@ import {invitationSlug} from './links.mjs'
 import {createServer} from 'node:http'
 import {DatabaseSync} from 'node:sqlite'
 import {randomUUID} from 'node:crypto'
-import {readFileSync} from 'node:fs'
+import {readFileSync,existsSync} from 'node:fs'
 const db=new DatabaseSync(process.env.RSVP_DB || 'weddings.db')
 db.exec(`CREATE TABLE IF NOT EXISTS weddings(id TEXT PRIMARY KEY, token TEXT, details TEXT);
 CREATE TABLE IF NOT EXISTS guests(wedding TEXT REFERENCES weddings(id), name TEXT, attending TEXT, size INTEGER, note TEXT)`)
@@ -55,9 +55,13 @@ createServer(async(req,res)=>{
    return res.end(image.content)
   }
   if(route!=='api'){
-   if(/^\/sample-wedding\/photo_2026-12-28_10-(51-44|51-46|52-23|52-27|52-33|52-35)\.jpg$/.test(url.pathname)){
+   const portrait=/^\/[a-z0-9-]+\/photo_[\d_-]+\.jpg$/.test(url.pathname)
+   const template=/^\/template\/[a-z]+\.jpg$/.test(url.pathname)
+   if(portrait||template){
+    const file='.'+url.pathname
+    if(!existsSync(file))return send('Image unavailable',404)
     res.setHeader('Content-Type','image/jpeg')
-    return res.end(readFileSync('.'+url.pathname))
+    return res.end(readFileSync(file))
    }
    if(url.pathname==='/app.css'){
     res.setHeader('Content-Type','text/css')
