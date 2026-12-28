@@ -68,6 +68,21 @@ const portraitTitles={
  '51-44':'Hand in hand in traditional dress'
 }
 
+function Portrait({url,index,names}){
+ const dialog=React.useRef(null)
+ const caption=url.startsWith('/sample-wedding/')&&portraitTitles[url.slice(-9,-4)]||names
+ const number=String(index+1).padStart(2,'0')
+ return <article>
+  <button type="button" aria-label={'Enlarge '+caption} onClick={()=>dialog.current.showModal()}>
+   <img src={url} alt={names+' · '+caption}/><span>↗</span>
+  </button>
+  <div className="caption"><span>{caption}</span><small>{number}</small></div>
+  <dialog ref={dialog} aria-label={caption} onClick={()=>dialog.current.close()}>
+   <img src={url} alt={caption}/><button type="button" aria-label="Close photograph">×</button>
+  </dialog>
+ </article>
+}
+
 function Wedding({first,second,date,story,photo,venue,reception,song,extra,edition:brand,fullNames,families,ceremony,colours,toast,citation,phones,card}){
  const names=first+' & '+second
  const day=new Date(date+'T12:00').toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'})
@@ -90,6 +105,9 @@ function Wedding({first,second,date,story,photo,venue,reception,song,extra,editi
  <div className="pair"><div><small>The family of</small>{families?.[0]||first}</div><div><small>The family of</small>{families?.[1]||second}</div></div>
  <p>We cordially invite you to the {ceremony||'wedding'} of our beloved children on {day}.</p><h3>{fullNames?.[0]||first}<br/><i>&amp;</i><br/>{fullNames?.[1]||second}</h3><a href="#reply">RSVP</a></section>
  <Countdown start={brand==='SAMPLE 2027'?date+'T10:00:00+01:00':undefined} date={date} names={names}/>
+ <section id="gallery"><small>03 / Our memories</small><div className="split"><div><small>Moments from our journey</small><h2>Our love,<br/><i>in photographs</i></h2></div><p>{names} · Select a photograph to see it in full.</p></div>
+ <div className="photos">{[photo,...(extra||'').split(/\s+/)].filter(url=>url.startsWith('/sample-wedding/')||/^https:\/\//i.test(url)).map((url,index)=><Portrait key={index} url={url} names={names} index={index}/>)}
+ {!photo&&!extra?.trim()&&<div>{names}<br/><small>Photographs coming soon</small></div>}</div></section>
  <section id="day"><small>04 / The wedding day</small><h2>The day we say <i>“I do.”</i></h2><p>▦　{day}</p>
  <h3>Wedding locations</h3><p>Find your way to the church and reception.</p><div className="pair"><div><Location title="Wedding ceremony" place={venue}/></div>
  {reception&&<div><Location title="Reception" place={reception}/></div>}</div>
